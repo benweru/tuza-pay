@@ -21,8 +21,24 @@ resource "aws_db_subnet_group" "main" {
   subnet_ids = aws_subnet.private[*].id
 }
 
+resource "aws_db_subnet_group" "public" {
+  count      = local.use_lambda ? 1 : 0
+  name       = "${local.name}-public"
+  subnet_ids = aws_subnet.public[*].id
+}
+
+# Changing subnet group is not an in-place update. RDS rejects it inside one VPC,
+# and the AWS provider will otherwise send ModifyDBInstance. This value flips once,
+# which makes Terraform build a new instance instead.
+resource "terraform_data" "db_placement" {
+  input = local.use_lambda ? "public" : "private"
+}
+
 resource "aws_db_instance" "main" {
-  identifier     = local.name
+  # RDS refuses to move an instance between subnet groups in the same VPC.
+  # A different identifier forces a new instance in the public subnets. The old
+  # one is deleted afterwards and keeps a final snapshot. The new database is empty.
+  identifier     = local.use_lambda ? "${local.name}-public" : local.name
   engine         = "postgres"
   engine_version = "16"
   instance_class = var.db_instance_class
@@ -38,9 +54,11 @@ resource "aws_db_instance" "main" {
   storage_type          = "gp3"
   storage_encrypted     = true
 
-  db_subnet_group_name   = aws_db_subnet_group.main.name
+  # Lambda is outside the VPC (no NAT, no interface endpoints). It reaches Postgres
+  # on the public subnets. See ADR 022.
+  db_subnet_group_name   = local.use_lambda ? aws_db_subnet_group.public[0].name : aws_db_subnet_group.main.name
   vpc_security_group_ids = [aws_security_group.db.id]
-  publicly_accessible    = false
+  publicly_accessible    = local.use_lambda
   multi_az               = false
 
   backup_retention_period    = 7
@@ -56,11 +74,15 @@ resource "aws_db_instance" "main" {
   apply_immediately            = true
 
   lifecycle {
-    ignore_changes = [snapshot_identifier]
+    ignore_changes        = [snapshot_identifier]
+    create_before_destroy = true
+    replace_triggered_by  = [terraform_data.db_placement]
   }
 }
 
+# Lambda mode owns start/stop from the request path. Terraform must not fight it.
 resource "aws_rds_instance_state" "main" {
+  count      = local.use_lambda ? 0 : 1
   identifier = aws_db_instance.main.identifier
   state      = var.awake ? "available" : "stopped"
 }

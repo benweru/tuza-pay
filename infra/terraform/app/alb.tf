@@ -10,6 +10,7 @@ resource "random_password" "origin_verify" {
 }
 
 resource "aws_lb" "api" {
+  count                      = local.use_lambda ? 0 : 1
   name                       = local.name
   load_balancer_type         = "application"
   internal                   = false
@@ -20,6 +21,7 @@ resource "aws_lb" "api" {
 }
 
 resource "aws_lb_target_group" "api" {
+  count                = local.use_lambda ? 0 : 1
   name                 = "${local.name}-api"
   vpc_id               = aws_vpc.main.id
   target_type          = "ip"
@@ -38,7 +40,8 @@ resource "aws_lb_target_group" "api" {
 }
 
 resource "aws_lb_listener" "http" {
-  load_balancer_arn = aws_lb.api.arn
+  count             = local.use_lambda ? 0 : 1
+  load_balancer_arn = aws_lb.api[0].arn
   port              = 80
   protocol          = "HTTP"
 
@@ -54,7 +57,8 @@ resource "aws_lb_listener" "http" {
 }
 
 resource "aws_lb_listener_rule" "from_cloudfront" {
-  listener_arn = aws_lb_listener.http.arn
+  count        = local.use_lambda ? 0 : 1
+  listener_arn = aws_lb_listener.http[0].arn
   priority     = 10
 
   condition {
@@ -66,6 +70,6 @@ resource "aws_lb_listener_rule" "from_cloudfront" {
 
   action {
     type             = "forward"
-    target_group_arn = aws_lb_target_group.api.arn
+    target_group_arn = aws_lb_target_group.api[0].arn
   }
 }

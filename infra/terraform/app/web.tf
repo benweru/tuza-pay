@@ -155,15 +155,16 @@ resource "aws_cloudfront_distribution" "web" {
   }
 
   origin {
-    origin_id   = local.alb_origin
-    domain_name = aws_lb.api.dns_name
+    origin_id = local.alb_origin
+    # try() so the unused ECS origin is not read when the load balancer count is 0.
+    domain_name = local.use_lambda ? trimsuffix(replace(aws_lambda_function_url.api[0].function_url, "https://", ""), "/") : try(aws_lb.api[0].dns_name, "invalid.example")
 
     custom_origin_config {
       http_port              = 80
       https_port             = 443
-      origin_protocol_policy = "http-only"
+      origin_protocol_policy = local.use_lambda ? "https-only" : "http-only"
       origin_ssl_protocols   = ["TLSv1.2"]
-      origin_read_timeout    = 30
+      origin_read_timeout    = 60
     }
 
     custom_header {

@@ -28,6 +28,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+lambda = ["awslambdaric>=3.0", "boto3>=1.35", "mangum>=0.19"]
 dev = [
   "hypothesis>=6.122",
   "mypy>=1.13",

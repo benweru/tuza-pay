@@ -15,6 +15,23 @@ variable "api_image_tag" {
   }
 }
 
+variable "api_runtime" {
+  description = "lambda: no load balancer, API is a Lambda function URL, RDS stays stopped until a request. ecs: the always-on Fargate + ALB layout."
+  type        = string
+  default     = "lambda"
+
+  validation {
+    condition     = contains(["lambda", "ecs"], var.api_runtime)
+    error_message = "api_runtime must be lambda or ecs."
+  }
+}
+
+variable "idle_seconds" {
+  description = "Stop RDS this long after the last API request when api_runtime is lambda."
+  type        = number
+  default     = 7200
+}
+
 variable "awake" {
   description = "False scales the API and worker to 0 tasks, stops RDS, and pauses the schedules (make aws-sleep)."
   type        = bool
@@ -99,7 +116,7 @@ variable "db_instance_class" {
 variable "db_password_version" {
   description = "Bump to generate a new database password; then redeploy the API so tasks read it."
   type        = number
-  default     = 1
+  default     = 2
 }
 
 variable "restore_snapshot_identifier" {

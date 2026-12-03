@@ -21,7 +21,7 @@ data "aws_iam_policy_document" "deploy" {
   statement {
     sid       = "RollServices"
     actions   = ["ecs:DescribeServices", "ecs:UpdateService"]
-    resources = [aws_ecs_service.api.id, aws_ecs_service.worker.id]
+    resources = local.use_lambda ? [aws_ecs_cluster.main.arn] : [aws_ecs_service.api[0].id, aws_ecs_service.worker[0].id]
   }
 
   statement {
@@ -67,6 +67,12 @@ data "aws_iam_policy_document" "deploy" {
   }
 
   statement {
+    sid       = "PublishLambdaImage"
+    actions   = ["lambda:UpdateFunctionCode", "lambda:GetFunction", "lambda:GetFunctionConfiguration"]
+    resources = [local.use_lambda ? aws_lambda_function.api[0].arn : "arn:${data.aws_partition.current.partition}:lambda:${var.region}:${local.account_id}:function:${local.name}-api"]
+  }
+
+  statement {
     sid       = "InvalidateCdn"
     actions   = ["cloudfront:CreateInvalidation", "cloudfront:GetInvalidation"]
     resources = [aws_cloudfront_distribution.web.arn]
@@ -85,10 +91,12 @@ resource "aws_ssm_parameter" "deploy" {
   description = "Names the GitHub deploy workflow reads."
   type        = "String"
   value = jsonencode({
+    runtime         = var.api_runtime
+    function_name   = local.use_lambda ? aws_lambda_function.api[0].function_name : ""
     cluster         = aws_ecs_cluster.main.name
-    api_service     = aws_ecs_service.api.name
+    api_service     = local.use_lambda ? "" : aws_ecs_service.api[0].name
     api_family      = aws_ecs_task_definition.api.family
-    worker_service  = aws_ecs_service.worker.name
+    worker_service  = local.use_lambda ? "" : aws_ecs_service.worker[0].name
     worker_family   = aws_ecs_task_definition.worker.family
     job_families    = { for name, job in aws_ecs_task_definition.job : name => job.family }
     schedule_group  = aws_scheduler_schedule_group.main.name

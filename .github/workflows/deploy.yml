@@ -44,6 +44,9 @@ jobs:
         run: |
           config=$(aws ssm get-parameter --name /xmoney-demo/deploy --query Parameter.Value --output text)
           echo "$config" | jq .
+          echo "config<<EOF" >> "$GITHUB_ENV"
+          echo "$config" >> "$GITHUB_ENV"
+          echo "EOF" >> "$GITHUB_ENV"
           {
             echo "CLUSTER=$(jq -r .cluster <<<"$config")"
             echo "API_SERVICE=$(jq -r .api_service <<<"$config")"
@@ -97,8 +100,16 @@ jobs:
           done
           echo "JOB_TASK_DEFS=$jobs" >> "$GITHUB_ENV"
 
-      - name: Roll the API (it runs migrations on start)
+      - name: Publish the API
         run: |
+          runtime=$(jq -r .runtime <<<"$config")
+          if [ "$runtime" = "lambda" ]; then
+            aws lambda update-function-code --function-name "$(jq -r .function_name <<<"$config")" \
+              --image-uri "$IMAGE" >/dev/null
+            aws lambda wait function-updated --function-name "$(jq -r .function_name <<<"$config")"
+            echo "lambda image updated; database stays stopped until a request"
+            exit 0
+          fi
           aws ecs update-service --cluster "$CLUSTER" --service "$API_SERVICE" \
             --task-definition "$API_TASK_DEF" >/dev/null
           aws ecs wait services-stable --cluster "$CLUSTER" --services "$API_SERVICE"
@@ -147,6 +158,12 @@ jobs:
 
       - name: Smoke test
         run: |
+          if [ "$(jq -r .runtime <<<"$config")" = "lambda" ]; then
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$PUBLIC_URL/api/health" || true)
+            echo "health HTTP $code (503 means the database is waking)"
+            test "$code" = "200" -o "$code" = "503"
+            exit 0
+          fi
           desired=$(aws ecs describe-services --cluster "$CLUSTER" --services "$API_SERVICE" \
             --query 'services[0].desiredCount' --output text)
           if [ "$desired" = "0" ]; then

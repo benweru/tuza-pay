@@ -91,7 +91,7 @@ resource "aws_scheduler_schedule" "job" {
   description                  = each.value.description
   schedule_expression          = each.value.expression
   schedule_expression_timezone = "Africa/Nairobi"
-  state                        = var.awake ? "ENABLED" : "DISABLED"
+  state                        = local.use_lambda ? "DISABLED" : (var.awake ? "ENABLED" : "DISABLED")
 
   flexible_time_window {
     mode = "OFF"

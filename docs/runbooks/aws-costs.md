@@ -8,7 +8,9 @@ The demo has three states. Pick one deliberately, because the Budgets alerts at 
 | Asleep | `make aws-sleep` | $1.00 | $30 | `make aws-wake`, about 5–10 minutes |
 | Down | `make aws-down` | $0.03 | $1 | `make aws-up SNAPSHOT=<id>`, about 15–20 minutes |
 
-**Rule of thumb:** keep it down, bring it up for a demo or an interview, and take it down again afterwards. Sleep only saves about half, because the ALB and its IP addresses keep billing, so it is only worth it for a pause of a day or two.
+**Rule of thumb:** the Lambda runtime (`api_runtime = lambda`, the default in the app stack) has no load balancer. The database stays stopped until someone opens the site, then stops again two hours after the last request. That is the layout for a portfolio URL. The ECS layout below is the alternative, and its floor is the load balancer at about $1 a day even with zero tasks.
+
+Leave your laptop off. GitHub Actions publishes a new image to the Lambda. The first apply of this runtime still needs AWS credentials once (a GitHub `workflow_dispatch` cannot create the stack until a role exists). After that, wake and sleep are the Lambda's job.
 
 ## Where the money goes
 

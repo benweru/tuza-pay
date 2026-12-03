@@ -276,6 +276,7 @@ resource "aws_ecs_task_definition" "job" {
 # ---- API service ----------------------------------------------------------------
 
 resource "aws_ecs_service" "api" {
+  count                             = local.use_lambda ? 0 : 1
   name                              = "api"
   cluster                           = aws_ecs_cluster.main.id
   task_definition                   = aws_ecs_task_definition.api.arn
@@ -296,7 +297,7 @@ resource "aws_ecs_service" "api" {
   }
 
   load_balancer {
-    target_group_arn = aws_lb_target_group.api.arn
+    target_group_arn = aws_lb_target_group.api[0].arn
     container_name   = "api"
     container_port   = 8000
   }
@@ -348,6 +349,7 @@ resource "aws_ecs_task_definition" "worker" {
 }
 
 resource "aws_ecs_service" "worker" {
+  count                  = local.use_lambda ? 0 : 1
   name                   = "worker"
   cluster                = aws_ecs_cluster.main.id
   task_definition        = aws_ecs_task_definition.worker.arn

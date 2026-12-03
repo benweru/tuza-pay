@@ -152,6 +152,18 @@ resource "aws_security_group" "db" {
   vpc_id      = aws_vpc.main.id
 }
 
+# Lambda has no stable IP. The password is long, TLS is required, and the instance
+# is stopped almost all day. ADR 022 records why this is not a private subnet.
+resource "aws_vpc_security_group_ingress_rule" "db_from_internet" {
+  count             = local.use_lambda ? 1 : 0
+  security_group_id = aws_security_group.db.id
+  description       = "Lambda (no fixed IP) to Postgres over TLS"
+  ip_protocol       = "tcp"
+  from_port         = 5432
+  to_port           = 5432
+  cidr_ipv4         = "0.0.0.0/0"
+}
+
 resource "aws_vpc_security_group_ingress_rule" "db_from_tasks" {
   security_group_id            = aws_security_group.db.id
   description                  = "Tasks to Postgres"

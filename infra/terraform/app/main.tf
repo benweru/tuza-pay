@@ -68,5 +68,6 @@ locals {
     : "${data.aws_ecr_repository.api.repository_url}@${data.aws_ecr_image.latest[0].image_digest}"
   )
 
-  rails = var.enable_sandbox_rail ? ["mock", "sandbox"] : ["mock"]
+  rails      = var.enable_sandbox_rail ? ["mock", "sandbox"] : ["mock"]
+  use_lambda = var.api_runtime == "lambda"
 }
