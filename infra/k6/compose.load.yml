@@ -1,0 +1,12 @@
+# Overlay for a local k6 run. Turns demo rate limits off so the numbers are the
+# API and Postgres, not the open-demo limiter (30 sends / 10 minutes / user).
+# AWS stays asleep. Do not use this overlay on a public URL.
+#
+#   docker compose --profile app -f docker-compose.yml -f infra/k6/compose.load.yml up -d --build
+services:
+  api:
+    environment:
+      RATE_LIMITS_ENABLED: "false"
+  worker:
+    environment:
+      RATE_LIMITS_ENABLED: "false"

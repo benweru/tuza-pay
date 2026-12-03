@@ -1,16 +1,19 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { CodeStep } from "@/components/code-step";
 import { PublicShell } from "@/components/public-shell";
 import { Alert, Button, Field, Input, PageTitle } from "@/components/ui";
-import { useStartSignIn } from "@/lib/api/hooks";
+import { useDemoSignIn, useStartSignIn } from "@/lib/api/hooks";
 import { normalizeKenyanPhone } from "@/lib/format";
 
 export default function SignIn() {
+  const router = useRouter();
   const signIn = useStartSignIn();
+  const demoSignIn = useDemoSignIn();
   const [phone, setPhone] = useState("");
   const [pin, setPin] = useState("");
   const [touched, setTouched] = useState(false);
@@ -65,6 +68,15 @@ export default function SignIn() {
         <Button type="submit" loading={signIn.isPending}>
           Continue
         </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          loading={demoSignIn.isPending}
+          onClick={() => demoSignIn.mutate("amina", { onSuccess: () => router.replace("/home/") })}
+        >
+          Try demo as @amina
+        </Button>
+        {demoSignIn.error && <Alert>{demoSignIn.error.message}</Alert>}
         <p className="text-center text-sm text-muted">
           New here?{" "}
           <Link href="/register/" className="font-semibold text-brand">

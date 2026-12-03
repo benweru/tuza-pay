@@ -29,3 +29,4 @@ infra/terraform/foundation/lambda/*.zip
 # generated / local-only
 tfplan
 .sf/
+infra/k6/summary.json

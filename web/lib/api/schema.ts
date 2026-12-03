@@ -211,6 +211,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/auth/demo-sign-in": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Demo Sign In Route
+     * @description Sandbox demo only: sign in as a seeded demo wallet without an OTP.
+     */
+    post: operations["demo_sign_in_route_v1_auth_demo_sign_in_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/auth/sign-in": {
     parameters: {
       query?: never;
@@ -1286,6 +1306,14 @@ export interface components {
        */
       wallet_account_id: string;
     };
+    /** DemoSignInIn */
+    DemoSignInIn: {
+      /**
+       * Handle
+       * @example amina
+       */
+      handle: string;
+    };
     /**
      * Direction
      * @enum {string}
@@ -2078,6 +2106,39 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["BalanceOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  demo_sign_in_route_v1_auth_demo_sign_in_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DemoSignInIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MeOut"];
         };
       };
       /** @description Validation Error */

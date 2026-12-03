@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { ShieldIcon, SendIcon, TopUpIcon } from "@/components/icons";
+import { SendIcon, ShieldIcon, TopUpIcon } from "@/components/icons";
 import { PublicShell } from "@/components/public-shell";
-import { ButtonLink } from "@/components/ui";
-import { useMe } from "@/lib/api/hooks";
+import { Alert, Button, ButtonLink } from "@/components/ui";
+import { useDemoSignIn, useMe } from "@/lib/api/hooks";
 
 const FEATURES = [
   {
@@ -29,6 +29,7 @@ const FEATURES = [
 
 export default function Welcome() {
   const me = useMe();
+  const demoSignIn = useDemoSignIn();
   const router = useRouter();
   useEffect(() => {
     if (me.data) router.replace("/home/");
@@ -50,8 +51,18 @@ export default function Welcome() {
       </section>
 
       <div className="flex flex-col gap-3">
-        <ButtonLink href="/register/">Create a wallet</ButtonLink>
-        <ButtonLink href="/sign-in/" variant="secondary">
+        <Button
+          type="button"
+          loading={demoSignIn.isPending}
+          onClick={() => demoSignIn.mutate("amina", { onSuccess: () => router.replace("/home/") })}
+        >
+          Try demo as @amina
+        </Button>
+        {demoSignIn.error && <Alert>{demoSignIn.error.message}</Alert>}
+        <ButtonLink href="/register/" variant="secondary">
+          Create a wallet
+        </ButtonLink>
+        <ButtonLink href="/sign-in/" variant="ghost">
           I already have one
         </ButtonLink>
       </div>

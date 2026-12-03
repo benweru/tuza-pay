@@ -28,9 +28,12 @@ from xmoney.errors import (
     InvalidOtp,
     InvalidPhone,
     NotAuthenticated,
+    NotFound,
+    SandboxViolation,
+    UserNotFound,
 )
 from xmoney.identity.models import User
-from xmoney.identity.validators import normalize_phone
+from xmoney.identity.validators import normalize_handle, normalize_phone
 from xmoney.inbox.service import deliver
 from xmoney.ledger.models import LedgerAccount
 
@@ -141,6 +144,33 @@ def verify_sign_in(
     if issued is None:
         raise InvalidOtp("the code is wrong, expired, or already used; sign in again")
     return issued
+
+
+def demo_sign_in(session: Session, *, handle: str, now: datetime | None = None) -> IssuedSession:
+    """Issue a session for a seeded demo wallet without an OTP. Sandbox-only."""
+    settings = get_settings()
+    if settings.sandbox_mode is not True:
+        raise SandboxViolation("demo sign-in is disabled outside sandbox mode")
+    if not settings.demo_login_enabled:
+        raise NotFound("not found")
+
+    from xmoney.demo import DEMO_USERS, seed
+
+    normalized = normalize_handle(handle)
+    if normalized not in {demo.handle for demo in DEMO_USERS}:
+        raise NotFound(f"@{normalized} is not a demo account")
+
+    user_id = session.scalar(select(User.id).where(User.handle == normalized))
+    if user_id is None:
+        seed(session)
+        user_id = session.scalar(select(User.id).where(User.handle == normalized))
+    if user_id is None:
+        raise UserNotFound(f"@{normalized} is not seeded")
+
+    now = now or datetime.now(UTC)
+    release_read_transaction(session)
+    with session.begin():
+        return _open_session(session, user_id, now)
 
 
 def authenticate(session: Session, token: str | None, now: datetime | None = None) -> SessionUser:

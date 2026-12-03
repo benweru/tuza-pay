@@ -5,14 +5,10 @@ Agents keep building between these. Catch Ben up only here: what landed, what is
 1. **M3 ops console on main** — answered 21 Oct 2026.
    - Demo staff PIN: keep published `@ops` / `2580`.
    - Apply / refund / reverse: HTTP now, staff session only. Remember: an open public demo must not leave this minting surface on (`CONSOLE_MONEY_MOVING_ENABLED`, ADR 019).
-2. **M3 money-correctness closed** — Recon↔suspense glue, mock settlement / Transaction Status, chaos evidence, M3 load-test row, mutation on worker/recon.
-   - Tag M3, or more evidence first?
-   - AWS wake for load, or local-only?
-3. **M4 risk & compliance** — KYC tiers, rules engine, sanctions snapshot, case queue, DPA + NPS Bill 2026 write-up.
-   - Where do limit numbers come from?
-   - How deep is the case queue vs STR export?
-4. **M5 production-readiness** — Staff TOTP, CSRF, OTEL/X-Ray, SLOs/dashboard, STRIDE, on-call runbook.
-   - WAF on or off for cost?
-   - Enable Multi-AZ even briefly?
-5. **Portfolio close (M6 or skip)** — Merchant API / webhooks / Lipa QR, or skip M6 and tag the demo.
-   - Do M6, or stop?
+2. **Portfolio polish ready (before waking AWS)** — reframed 1 Dec 2026 as a finished portfolio project (M4–M6 moved to "What I'd do next").
+   - README rewrite: one-line pitch, M-PESA explainer, one architecture diagram, 3 hardest problems (Problem → Decision → Proof), honest numbers (local k6 + test counts + cost estimates), drop unbacked mutation-score claims.
+   - Self-serve demo: one-click "Try demo as @amina" login (`POST /v1/auth/demo-sign-in`) so reviewers can top up, send, and inspect the ledger without registering.
+   - **Questions at this checkpoint:**
+     - Ready to wake AWS (`make aws-up` + `demo-reset`) for the live demo link and actual Cost Explorer figure?
+     - Ready to record the 60–90s demo video and paste its link into the README?
+     - Rename the repo now or ship as `xmoney-kenya`?

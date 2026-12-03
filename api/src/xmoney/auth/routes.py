@@ -6,8 +6,15 @@ from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.orm import Session
 
 from xmoney.auth.deps import SESSION_COOKIE, current_user
-from xmoney.auth.schemas import ChallengeOut, MeOut, SignInIn, VerifyIn
-from xmoney.auth.service import SessionUser, authenticate, sign_out, start_sign_in, verify_sign_in
+from xmoney.auth.schemas import ChallengeOut, DemoSignInIn, MeOut, SignInIn, VerifyIn
+from xmoney.auth.service import (
+    SessionUser,
+    authenticate,
+    demo_sign_in,
+    sign_out,
+    start_sign_in,
+    verify_sign_in,
+)
 from xmoney.config import get_settings
 from xmoney.db import get_db
 from xmoney.ratelimit.deps import limit_by_ip
@@ -31,17 +38,35 @@ def sign_in(body: SignInIn, session: Session = Depends(get_db)) -> ChallengeOut:
 def verify(body: VerifyIn, response: Response, session: Session = Depends(get_db)) -> MeOut:
     """Exchange the one-time code for an httpOnly session cookie."""
     issued = verify_sign_in(session, challenge_id=body.challenge_id, code=body.code)
+    _set_session_cookie(response, issued.token)
+    return _me(authenticate(session, issued.token))
+
+
+@router.post(
+    "/auth/demo-sign-in",
+    response_model=MeOut,
+    dependencies=[Depends(limit_by_ip(SIGN_IN))],
+)
+def demo_sign_in_route(
+    body: DemoSignInIn, response: Response, session: Session = Depends(get_db)
+) -> MeOut:
+    """Sandbox demo only: sign in as a seeded demo wallet without an OTP."""
+    issued = demo_sign_in(session, handle=body.handle)
+    _set_session_cookie(response, issued.token)
+    return _me(authenticate(session, issued.token))
+
+
+def _set_session_cookie(response: Response, token: str) -> None:
     settings = get_settings()
     response.set_cookie(
         SESSION_COOKIE,
-        issued.token,
+        token,
         max_age=settings.session_ttl_minutes * 60,
         httponly=True,
         secure=settings.session_cookie_secure,
         samesite="lax",
         path="/",
     )
-    return _me(authenticate(session, issued.token))
 
 
 @router.post("/auth/sign-out", status_code=204)

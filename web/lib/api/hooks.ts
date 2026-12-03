@@ -118,6 +118,18 @@ export function useVerifySignIn() {
   });
 }
 
+export function useDemoSignIn() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (handle: string = "amina") =>
+      unwrap(api.POST("/v1/auth/demo-sign-in", { body: { handle } })),
+    onSuccess: (me) => {
+      resetWallet(queryClient);
+      queryClient.setQueryData(keys.me, me);
+    },
+  });
+}
+
 export function useSignOut() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -103,6 +103,10 @@ resolve-topups:
 chaos:
 	python3 infra/chaos/run.py --subset --base-url http://127.0.0.1:8000
 
+# Local k6 load test against compose with rate limits off (see docs/evidence/load-tests.md).
+load-test:
+	docker run --rm --network host -v "$$PWD/infra/k6:/scripts" -e BASE_URL=http://127.0.0.1:8000 grafana/k6 run --summary-export /scripts/summary.json /scripts/scenario.js
+
 # Classify ledger vs rail differences. Does not move money to suspense.
 recon:
 	$(API) DATABASE_URL=$(DEV_DATABASE_URL) $(VENV)/xmoney-recon

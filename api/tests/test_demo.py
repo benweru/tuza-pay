@@ -86,3 +86,24 @@ def test_the_command_seeds_and_resets(db: Session) -> None:
     main(["reset", "--yes"])
     db.rollback()
     assert db.scalar(select(func.count()).select_from(User)) == 3
+
+
+def test_demo_sign_in_seeds_and_opens_a_session_for_amina(client) -> None:
+    response = client.post("/v1/auth/demo-sign-in", json={"handle": "amina"})
+    assert response.status_code == 200, response.text
+    assert response.json()["handle"] == "amina"
+    me = client.get("/v1/me")
+    assert me.status_code == 200
+    assert me.json()["handle"] == "amina"
+
+
+def test_demo_sign_in_refuses_non_demo_users(client, db: Session) -> None:
+    register_user(db, handle="visitor", phone="+254799000111", pin="2580")
+    response = client.post("/v1/auth/demo-sign-in", json={"handle": "visitor"})
+    assert response.status_code == 404
+
+
+def test_demo_sign_in_can_be_disabled(client, configure) -> None:
+    configure(DEMO_LOGIN_ENABLED="false")
+    response = client.post("/v1/auth/demo-sign-in", json={"handle": "amina"})
+    assert response.status_code == 404

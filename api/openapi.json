@@ -1007,6 +1007,23 @@
         "title": "ConsoleUserOut",
         "type": "object"
       },
+      "DemoSignInIn": {
+        "additionalProperties": false,
+        "properties": {
+          "handle": {
+            "examples": [
+              "amina"
+            ],
+            "title": "Handle",
+            "type": "string"
+          }
+        },
+        "required": [
+          "handle"
+        ],
+        "title": "DemoSignInIn",
+        "type": "object"
+      },
       "Direction": {
         "enum": [
           "debit",
@@ -2464,6 +2481,48 @@
         "summary": "Read Balance",
         "tags": [
           "ledger"
+        ]
+      }
+    },
+    "/v1/auth/demo-sign-in": {
+      "post": {
+        "description": "Sandbox demo only: sign in as a seeded demo wallet without an OTP.",
+        "operationId": "demo_sign_in_route_v1_auth_demo_sign_in_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoSignInIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Demo Sign In Route",
+        "tags": [
+          "auth"
         ]
       }
     },

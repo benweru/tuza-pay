@@ -90,6 +90,8 @@ class Settings(BaseSettings):
     # Staff apply / refund / reverse on /v1/console. On by default for local http.
     # A public https demo cannot start with this on (ADR 019).
     console_money_moving_enabled: bool = True
+    # One-click sign-in for seeded demo wallets (@amina, @baraka, @wanjiku). Sandbox-only.
+    demo_login_enabled: bool = True
     # PUT /sandbox/daraja/__control/behavior changes the mock's outcome for every
     # visitor. The public demo turns it off; suffix-based outcomes still work.
     daraja_mock_control_enabled: bool = True

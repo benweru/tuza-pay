@@ -1,21 +1,18 @@
 # X Money for Kenya
 
-### You’re in a DM with `@baraka`. You owe them lunch.
-
-Today you leave the app, open M-PESA, type a phone number, hope it’s the right one, and come back.  
-**What if the social app just… paid them?**
-
-This sandbox is a working sketch of that missing piece: **how a social platform wires a local rail like M-PESA into the product**, so money moves to an **@handle** where the conversation already is — not through a card form, not through a separate remittance app.
-
-Not a new payment network. Remittance products already push cash into M-PESA.  
-The interesting problem is the **integration**: identity, wallet, handshake with the rail, and books that still balance when Safaricom’s callbacks arrive twice, late, or never.
+**A pay-by-`@handle` wallet whose books stay correct when payment messages arrive twice, late, or never.**
 
 [![CI](https://github.com/benweru/xmoney-kenya/actions/workflows/ci.yml/badge.svg)](https://github.com/benweru/xmoney-kenya/actions/workflows/ci.yml)
 [![Evidence](https://img.shields.io/badge/evidence-index-0a5)](docs/evidence/README.md)
-[![ADRs](https://img.shields.io/badge/decisions-ADRs-0a5)](docs/adr/)
+[![ADRs](https://img.shields.io/badge/decisions-21%20ADRs-0a5)](docs/adr/README.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-> **Sandbox only · not a payment service · not affiliated with X Corp, Safaricom, or IntaSend.**  
-> No CBK licence. **Cannot move real money.** Refuses to boot outside sandbox; Daraja client only talks to `sandbox.safaricom.co.ke`.
+> **Sandbox only · not a payment service · not affiliated with X Corp or Safaricom.**  
+> No Central Bank of Kenya licence. **Cannot move real money.** The API refuses to start outside sandbox mode, and the Daraja client refuses every Safaricom host except `sandbox.safaricom.co.ke`.
+
+- **Try it locally:** `make demo` → wallet on <http://localhost:3000> (uses the mock M-PESA rail by default; the real Safaricom Daraja sandbox rail also works — see [`docs/runbooks/daraja-sandbox-top-up.md`](docs/runbooks/daraja-sandbox-top-up.md)).
+- **Live AWS demo:** kept torn down between reviews to stay near $1/month (`make aws-up` brings it online; link added when awake).
+- **Walkthrough video (60–90s):** *coming next once the live demo is awake.*
 
 <p>
   <img src="docs/images/wallet-home.png" alt="Home: balance and recent activity" width="200" />
@@ -24,92 +21,89 @@ The interesting problem is the **integration**: identity, wallet, handshake with
   <img src="docs/images/wallet-history.png" alt="Transaction history" width="200" />
 </p>
 
-`make demo` → wallet on <http://localhost:3000>. No public demo URL yet — run locally with `make demo`.
+---
+
+## Context for international readers: what is M-PESA?
+
+In Kenya, **M-PESA** (run by Safaricom) is the default everyday payment rail — most people pay from a mobile-money balance tied to their phone number, not a credit card. To fund a wallet, the app calls Safaricom's **Daraja** API to trigger an **STK Push** (a PIN prompt pushed straight to the user's phone). Confirmation arrives later as an asynchronous HTTP **callback** — which, on a real mobile network, can arrive twice, arrive late, or never arrive at all.
 
 ---
 
-## The bet
-
-**Social platforms that win in markets like Kenya won’t bolt on Visa and call it done.**  
-They’ll meet people where the money already lives — M-PESA — and make **@handles** first-class payment addresses.
-
-| Old path | This path |
-| --- | --- |
-| Leave the app → pay a phone number | Stay in the app → pay `@baraka` |
-| Card / GlobalPay for local P2P | STK Push · KES · no card |
-| Trust the webhook | **Handshake** — credit only after the rail confirms |
-| “Callbacks are fine, right?” | Idempotency · DB state machines · recon when worlds disagree |
-
-Same idea elsewhere: swap M-PESA for whatever local instant rail the market already uses. This repo is the **Kenya instance** of that pattern — framed as what an X Money–style expansion would need to *study*, not announce.
-
-More framing: [`docs/positioning.md`](docs/positioning.md).
-
----
-
-## What “done carefully” looks like
-
-Anyone can call an STK API. The portfolio question is whether you’d trust the **layer between the feed and the phone**:
-
-1. **@handle identity** — pay the person you follow, not a raw MSISDN in the UI  
-2. **Phone → in-app wallet** — STK top-up into a double-entry ledger (integer cents, no floats)  
-3. **Handshake** — credit after **STK Query** says paid; timeouts are honest failures; late pays still settle cleanly  
-4. **In-app send** — no overdraft, ordered locks (no deadlocks), same key never double-sends  
-5. **When M-PESA and the app disagree** — classify the break; fix with suspense / reversals — never rewrite history  
-
-Proof artifacts (chaos, correctness, security, cost) live in [`docs/evidence/`](docs/evidence/README.md) so this page doesn’t rot every sprint. Why we chose each mechanism: [`docs/adr/`](docs/adr/).
-
----
-
-## Shape of the system
+## Architecture
 
 ```mermaid
 flowchart LR
-  feed[Social surface · DMs · @handles]
-  api[Wallet API]
-  books[(Ledger)]
-  rail[M-PESA]
-
-  feed -->|pay / tip / split| api
-  api --> books
-  api <-->|STK · Query · B2C| rail
+  web["Next.js PWA + /console"] --> api[FastAPI API]
+  api --> db[(Postgres 16: double-entry ledger + outbox)]
+  worker[Outbox worker] --> db
+  worker --> rail[PaymentsProvider: Mock or Daraja Sandbox]
+  rail -->|STK / B2C callbacks| api
+  api -->|STK Query confirm| rail
+  recon[Daily reconciler] --> db
+  recon -->|Transaction Status + settlement| rail
 ```
 
-The clever bit isn’t Safaricom’s API. It’s everything that keeps **social UX** and **an unreliable external rail** from inventing or losing money.
+One database, one API, one outbox worker, and a scheduled reconciler. Money is stored as integer Kenya-shilling cents (1 KES = 100 cents), never floats. Postgres triggers refuse unbalanced journal entries and block any `UPDATE` or `DELETE` on posted lines.
 
 ---
 
-## Stack
+## The three hardest problems
 
-FastAPI · Postgres 16 · SQLAlchemy/Alembic · Next.js wallet + `/console` · Playwright · Terraform/AWS demo · `PaymentsProvider` (mock ↔ Daraja sandbox).
+### 1. Duplicate, late, or forged callbacks that never double-credit
+- **Problem:** Mobile-money webhooks are at-least-once and arrive out of order. A duplicate callback can credit a wallet twice; a forged callback hitting a leaked URL can mint money out of thin air; a dropped callback leaves a paid user with a KES 0 balance.
+- **Decision:** Every top-up moves through a database-enforced state machine (`initiated → pending → succeeded | failed | expired`) with `SELECT … FOR UPDATE` row locking and a ledger idempotency key (`topup:{id}`). A success callback only marks the top-up "callback received" — the wallet is credited **only after an STK Query confirms** the payment on the rail. Dropped callbacks are recovered by the same query ([ADR 005](docs/adr/005-stk-topup-state-machine.md), [ADR 009](docs/adr/009-stk-query-before-credit.md)).
+- **Proof:** `api/tests/test_topups.py` (`test_concurrent_duplicate_callbacks_apply_once` fires 10 concurrent callbacks and credits once; `test_a_forged_success_callback_with_the_correct_token_credits_nothing` credits nothing; `test_a_dropped_callback_is_recovered_with_stk_query` recovers a lost webhook). In [`docs/evidence/chaos.md`](docs/evidence/chaos.md), 1,000 injected faults end with **0 unexplained differences** and **0 ledger drift**.
+
+### 2. Reconciliation that reports mismatches without silently fixing them
+- **Problem:** Even with idempotent webhooks, external rails and internal books eventually disagree (for example, M-PESA settles a payment whose callback never reached us). Auto-crediting wallets from a nightly script is dangerous — a buggy file or parser would silently mint money.
+- **Decision:** The reconciler (`xmoney-recon`) compares our ledger, callback log, STK Query, and a mock settlement file, and **only classifies** breaks (`missing_on_ledger`, `missing_on_rail`, `amount_mismatch`, `running_balance_drift`, `trial_unbalanced`, `in_flight_hold`) without moving money. Operators park unmatched cash in `system:suspense`, then apply it to a wallet or refund it with a new compensating entry — which quiets the break on the next run ([ADR 015](docs/adr/015-reconciliation.md), [ADR 016](docs/adr/016-suspense.md), [ADR 020](docs/adr/020-recon-suspense-glue.md), [ADR 021](docs/adr/021-mock-settlement-file.md)).
+- **Proof:** `api/tests/test_recon.py` (orphan settlement rows, running-balance drift, wrong-amount callbacks, quiet-on-close) and `api/tests/test_suspense.py`, viewable in the staff console at `/console/recon/` and `/console/suspense/`.
+
+### 3. Reversals that need a second approval (maker-checker)
+- **Problem:** Editing or deleting a posted ledger row destroys the audit trail. At the same time, letting a single operator reverse a large payment without oversight creates an internal fraud hole — and reversing after the recipient already spent the money would overdraw their wallet.
+- **Decision:** Postings are sealed append-only by Postgres triggers; every reversal posts a brand-new contra journal entry (`reverse:{id}`). Reversals at or above KES 100 (`REVERSAL_MAKER_CHECKER_CENTS`) stay `proposed` until a **different** staff actor approves them. If the recipient has already spent the funds, the reversal refuses rather than overdrawing. On a public HTTPS deployment, money-moving console routes refuse to start ([ADR 017](docs/adr/017-reversals.md), [ADR 018](docs/adr/018-staff-console.md), [ADR 019](docs/adr/019-console-money-moving.md)).
+- **Proof:** `api/tests/test_reversals.py` (`test_a_large_reversal_needs_a_different_checker`, `test_reversal_refuses_to_overdraw_the_recipient`) and `api/tests/test_console.py` (staff session isolation, two-staff maker-checker over HTTP, 404 when disabled).
 
 ---
 
-## Run it
+## Honest numbers
+
+Every number below comes from a command in this repo. Nothing is extrapolated.
+
+| Metric | Measured | Where |
+| --- | --- | --- |
+| Automated tests | **241 pytest tests** (including 3 Hypothesis property tests × 200 examples + 1,000-fault chaos suite) + **4 Playwright e2e tests** | `api/tests/`, `web/e2e/` |
+| API line coverage | **≥ 80% enforced** in CI (`pytest --cov-fail-under=80`) | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| Chaos suite | **1,000 injected faults** (900 duplicate callbacks, 40 dropped, 40 delayed outbox, 20 unmatched) + compose worker `docker kill` → **0 unexplained, 0 drift** | [`docs/evidence/chaos.md`](docs/evidence/chaos.md) |
+| Local load test (Docker Compose, 8 VUs, 80% sends / 20% top-ups) | **24.3 sends/s** (`5,006` sends), **p50 207 ms**, **p95 395 ms**, **p99 497 ms**, **0.00% 5xx** | [`docs/evidence/load-tests.md`](docs/evidence/load-tests.md) |
+| AWS hosting cost (`eu-west-1` list-price estimates; no NAT gateway) | **~$1/month** torn down (`make aws-down`), **~$1.90/day** awake (~$57/month if left on 24/7; $15 Budgets hard-cap Lambda halts ECS & RDS) | [`docs/runbooks/aws-costs.md`](docs/runbooks/aws-costs.md) |
+
+---
+
+## Run it locally
 
 ```bash
 make demo
 ```
 
-API docs: <http://127.0.0.1:8000/docs> · [CONTRIBUTING.md](CONTRIBUTING.md) · [runbooks](docs/runbooks/) · deep API notes → [`docs/developer-reference.md`](docs/developer-reference.md) when present.
-
-`X-Sandbox: true` · `X-Moves-Real-Money: false` on every response.
-
----
-
-## Reality check
-
-This is the **shape** of a social×M-PESA wallet, not a licence to run one. Production still needs CBK/PSP authorisation, a real shortcode and settlement, KYC/AML, Data Protection Act duties, safeguarded funds. Roadmap: [`docs/roadmap.md`](docs/roadmap.md).
+- **Wallet PWA:** <http://localhost:3000> — click **Try demo as @amina** for an instant seeded wallet with balance and history (no sign-up needed), or register your own handle. Uses the mock M-PESA rail by default; the real Daraja sandbox rail also works.
+- **Operations console:** <http://localhost:3000/console/sign-in/> — staff handle `ops`, PIN `2580` (separate session from wallet users).
+- **API docs:** <http://127.0.0.1:8000/docs> (`X-Sandbox: true` and `X-Moves-Real-Money: false` on every response).
+- **Deeper notes:** [21 ADRs](docs/adr/README.md) · [product positioning](docs/positioning.md) · [runbooks](docs/runbooks/) · [developer reference](docs/developer-reference.md) · [contributing](CONTRIBUTING.md).
 
 ---
 
-## Five-minute tour
+## Stack
 
-1. Read **The bet**.  
-2. [`docs/positioning.md`](docs/positioning.md) — why not “just GlobalPay?”  
-3. [`docs/evidence/`](docs/evidence/README.md) — what we can measure.  
-4. ADRs: [ledger](docs/adr/002-ledger-design.md) · [STK Query before credit](docs/adr/009-stk-query-before-credit.md) · [recon](docs/adr/015-reconciliation.md).  
-5. `make demo` — top up, send lunch to `@baraka`.
+FastAPI · PostgreSQL 16 · SQLAlchemy 2 + Alembic · Next.js (App Router, static export, TypeScript, Tailwind, TanStack Query) · Playwright · k6 · Terraform on AWS (ECS Fargate, RDS, ALB, S3 + CloudFront, EventBridge Scheduler, GitHub OIDC).
 
 ---
 
-Portfolio sandbox · [CONTRIBUTING.md](CONTRIBUTING.md) · **not for production money.**
+## What I'd do next
+
+To take this from a money-correctness prototype toward a real Kenyan e-wallet (still requiring Central Bank of Kenya / licensed PSP authorisation and a production Safaricom agreement):
+
+1. **KYC tiers & transaction limits** — Tier 0/1/2 limits mapped to Kenya's National Payment System Regulations and mocked IPRS ID checks, plus Data Protection Act 2019 envelope encryption (KMS) and pseudonymise-not-delete for ledger retention.
+2. **Risk rules & AML case queue** — velocity, structuring, and new-payee scoring feeding an ops case queue in `/console` with sanctions screening.
+3. **Production hardening** — TOTP two-factor and explicit CSRF tokens for `/console`, Safaricom callback IP allowlisting, OpenTelemetry traces to X-Ray, and CloudWatch SLO alarms.
+4. **Merchant payments** — API keys, HMAC-signed webhooks with retries, and Lipa QR checkout.

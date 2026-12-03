@@ -28,6 +28,12 @@ class VerifyIn(BaseModel):
     code: str = Field(examples=["482913"])
 
 
+class DemoSignInIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    handle: str = Field(examples=["amina"])
+
+
 class MeOut(BaseModel):
     user_id: UUID
     handle: str

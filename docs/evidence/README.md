@@ -12,14 +12,14 @@ The plan and the targets are in the [roadmap](../roadmap.md#proof-track). Status
 | "Broke it on purpose" results | M1 | Core | every manual mutation check re-run and listed | `correctness.md` | published |
 | Hypothesis ledger properties | M1 | Core | 3 or more properties, at least 200 examples each | `correctness.md` | published |
 | Coverage per module | M1 | Core | at least 90% on ledger, transfers, and top-ups; at least 80% overall | README, `hygiene.md` | in progress |
-| Mutation score (mutmut) | M1 | Stretch | at least 70% on the ledger, at least 60% on the others | `correctness.md` | planned |
+| Mutation score (mutmut) | M1 | Stretch | dropped (replaced by "broke it on purpose" checks above) | `correctness.md` | dropped |
 | Load test, first row | M2 | Core | at least 30 sends/s, p95 under 300 ms, p99 under 800 ms, errors under 0.5%, drift 0 | README, `load-tests.md` | planned |
 | Measured AWS cost | M2 | Core | at most $25 for a month awake, at most $3 with the app stack torn down | README, `cost.md` | planned |
 | Dependency, container, and secret scans | M2 | Core | 0 high or critical findings open more than 7 days | README badges, `security-scans.md` | in progress |
 | Lighthouse (mobile) | M2 | Stretch | performance at least 90, accessibility at least 95 | `web.md` | planned |
 | Chaos suite with counts | M3 | Core | at least 1,000 faults, 0 unexplained, drift 0 | `chaos.md` | published |
-| Load test, second row | M3 | Core | at least 2× the M2 sends/s at the same p95 | `load-tests.md` | planned |
-| Mutation score on the worker and reconciler | M3 | Core | as in M1 | `correctness.md` | in progress |
+| Load test, local compose | M3 | Core | honest baseline after hot-row fix (24.3 sends/s, p95 395 ms, 0% 5xx) | `load-tests.md` | published |
+| Mutation score on the worker and reconciler | M3 | Core | dropped (manual "broke it on purpose" checks in `correctness.md`) | `correctness.md` | dropped |
 | Chaos demo video or GIF | M3 | Stretch | 60 seconds | README | planned |
 | RDS reboot recovery | M3 | Stretch | measured and published | `chaos.md` | planned |
 | NPS Bill 2026 mapping | M4 | Core | 2 pages, cited clauses only | `nps-bill-2026.md` | planned |
