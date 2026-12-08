@@ -4,14 +4,14 @@
 
 [![CI](https://github.com/benweru/xmoney-kenya/actions/workflows/ci.yml/badge.svg)](https://github.com/benweru/xmoney-kenya/actions/workflows/ci.yml)
 [![Evidence](https://img.shields.io/badge/evidence-index-0a5)](docs/evidence/README.md)
-[![ADRs](https://img.shields.io/badge/decisions-21%20ADRs-0a5)](docs/adr/README.md)
+[![ADRs](https://img.shields.io/badge/decisions-22%20ADRs-0a5)](docs/adr/README.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 > **Sandbox only · not a payment service · not affiliated with X Corp or Safaricom.**  
 > No Central Bank of Kenya licence. **Cannot move real money.** The API refuses to start outside sandbox mode, and the Daraja client refuses every Safaricom host except `sandbox.safaricom.co.ke`.
 
 - **Try it locally:** `make demo` → wallet on <http://localhost:3000> (uses the mock M-PESA rail by default; the real Safaricom Daraja sandbox rail also works — see [`docs/runbooks/daraja-sandbox-top-up.md`](docs/runbooks/daraja-sandbox-top-up.md)).
-- **Live AWS demo:** kept torn down between reviews to stay near $1/month (`make aws-up` brings it online; link added when awake).
+- **Live demo ($0/month):** hosted on **Cloudflare Pages + Render Free + Neon Postgres** (link added once connected; see [`docs/runbooks/free-demo-deploy.md`](docs/runbooks/free-demo-deploy.md)). Full AWS Terraform (`infra/terraform/`) is kept in the repo as IaC evidence, but the live demo uses the $0 stack to avoid AWS's ~$40–57/month awake (or ~$4–6/month idle) baseline.
 - **Walkthrough video (60–90s):** *coming next once the live demo is awake.*
 
 <p>
@@ -76,7 +76,7 @@ Every number below comes from a command in this repo. Nothing is extrapolated.
 | API line coverage | **≥ 80% enforced** in CI (`pytest --cov-fail-under=80`) | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | Chaos suite | **1,000 injected faults** (900 duplicate callbacks, 40 dropped, 40 delayed outbox, 20 unmatched) + compose worker `docker kill` → **0 unexplained, 0 drift** | [`docs/evidence/chaos.md`](docs/evidence/chaos.md) |
 | Local load test (Docker Compose, 8 VUs, 80% sends / 20% top-ups) | **24.3 sends/s** (`5,006` sends), **p50 207 ms**, **p95 395 ms**, **p99 497 ms**, **0.00% 5xx** | [`docs/evidence/load-tests.md`](docs/evidence/load-tests.md) |
-| AWS hosting cost (`eu-west-1` list-price estimates; no NAT gateway) | **~$1/month** torn down (`make aws-down`), **~$1.90/day** awake (~$57/month if left on 24/7; $15 Budgets hard-cap Lambda halts ECS & RDS) | [`docs/runbooks/aws-costs.md`](docs/runbooks/aws-costs.md) |
+| Hosting cost | **$0/month** live portfolio demo (Cloudflare Pages + Render Free + Neon; ~30–50s cold start after 15 min idle). AWS Terraform in `infra/terraform/` is kept as IaC reference (~$40–57/month awake, ~$4–6/month idle on Lambda + stopped RDS) | [`docs/runbooks/free-demo-deploy.md`](docs/runbooks/free-demo-deploy.md), [`docs/runbooks/aws-costs.md`](docs/runbooks/aws-costs.md) |
 
 ---
 
@@ -89,7 +89,7 @@ make demo
 - **Wallet PWA:** <http://localhost:3000> — click **Try demo as @amina** for an instant seeded wallet with balance and history (no sign-up needed), or register your own handle. Uses the mock M-PESA rail by default; the real Daraja sandbox rail also works.
 - **Operations console:** <http://localhost:3000/console/sign-in/> — staff handle `ops`, PIN `2580` (separate session from wallet users).
 - **API docs:** <http://127.0.0.1:8000/docs> (`X-Sandbox: true` and `X-Moves-Real-Money: false` on every response).
-- **Deeper notes:** [21 ADRs](docs/adr/README.md) · [product positioning](docs/positioning.md) · [runbooks](docs/runbooks/) · [developer reference](docs/developer-reference.md) · [contributing](CONTRIBUTING.md).
+- **Deeper notes:** [22 ADRs](docs/adr/README.md) · [product positioning](docs/positioning.md) · [runbooks](docs/runbooks/) · [developer reference](docs/developer-reference.md) · [contributing](CONTRIBUTING.md).
 
 ---
 

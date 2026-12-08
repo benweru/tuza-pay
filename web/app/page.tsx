@@ -7,7 +7,7 @@ import { useEffect } from "react";
 import { SendIcon, ShieldIcon, TopUpIcon } from "@/components/icons";
 import { PublicShell } from "@/components/public-shell";
 import { Alert, Button, ButtonLink } from "@/components/ui";
-import { useDemoSignIn, useMe } from "@/lib/api/hooks";
+import { useApiWarmup, useDemoSignIn, useMe } from "@/lib/api/hooks";
 
 const FEATURES = [
   {
@@ -28,6 +28,7 @@ const FEATURES = [
 ] as const;
 
 export default function Welcome() {
+  const warmup = useApiWarmup();
   const me = useMe();
   const demoSignIn = useDemoSignIn();
   const router = useRouter();
@@ -56,8 +57,13 @@ export default function Welcome() {
           loading={demoSignIn.isPending}
           onClick={() => demoSignIn.mutate("amina", { onSuccess: () => router.replace("/home/") })}
         >
-          Try demo as @amina
+          {demoSignIn.isPending && !warmup.isWarm ? "Waking demo server…" : "Try demo as @amina"}
         </Button>
+        {warmup.showWakingNotice && (
+          <p className="text-center text-xs text-muted" role="status">
+            Waking up the free-tier demo server (~30–50s on first visit)…
+          </p>
+        )}
         {demoSignIn.error && <Alert>{demoSignIn.error.message}</Alert>}
         <ButtonLink href="/register/" variant="secondary">
           Create a wallet

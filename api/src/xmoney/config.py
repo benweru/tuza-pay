@@ -72,6 +72,11 @@ class Settings(BaseSettings):
     outbox_backoff_cap_seconds: float = Field(default=900.0, gt=0)
     outbox_lease_seconds: int = Field(default=60, ge=1)
     outbox_poll_seconds: float = Field(default=1.0, gt=0)
+    # Run the outbox worker loop in a background thread inside the API process.
+    # Off locally (docker compose runs a separate worker); on for single-container free hosts.
+    embedded_outbox_worker: bool = False
+    # Seed @amina, @baraka, @wanjiku, and staff @ops on startup if the database is empty.
+    auto_seed_demo: bool = False
 
     # Full reversals at or above this size stay proposed until a different actor approves.
     reversal_maker_checker_cents: int = Field(default=10_000, ge=1)

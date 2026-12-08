@@ -7,11 +7,12 @@ import { useState, type FormEvent } from "react";
 import { CodeStep } from "@/components/code-step";
 import { PublicShell } from "@/components/public-shell";
 import { Alert, Button, Field, Input, PageTitle } from "@/components/ui";
-import { useDemoSignIn, useStartSignIn } from "@/lib/api/hooks";
+import { useApiWarmup, useDemoSignIn, useStartSignIn } from "@/lib/api/hooks";
 import { normalizeKenyanPhone } from "@/lib/format";
 
 export default function SignIn() {
   const router = useRouter();
+  const warmup = useApiWarmup();
   const signIn = useStartSignIn();
   const demoSignIn = useDemoSignIn();
   const [phone, setPhone] = useState("");
@@ -74,8 +75,13 @@ export default function SignIn() {
           loading={demoSignIn.isPending}
           onClick={() => demoSignIn.mutate("amina", { onSuccess: () => router.replace("/home/") })}
         >
-          Try demo as @amina
+          {demoSignIn.isPending && !warmup.isWarm ? "Waking demo server…" : "Try demo as @amina"}
         </Button>
+        {warmup.showWakingNotice && (
+          <p className="text-center text-xs text-muted" role="status">
+            Waking up the free-tier demo server (~30–50s on first visit)…
+          </p>
+        )}
         {demoSignIn.error && <Alert>{demoSignIn.error.message}</Alert>}
         <p className="text-center text-sm text-muted">
           New here?{" "}

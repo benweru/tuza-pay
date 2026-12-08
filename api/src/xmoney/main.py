@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
@@ -37,8 +38,40 @@ _NOTICE = (
 
 @asynccontextmanager
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
     logger.warning("X Money for Kenya is running in SANDBOX mode. It cannot move real money.")
-    yield
+    if settings.auto_seed_demo:
+        from xmoney.db import get_sessionmaker
+        from xmoney.demo import seed
+
+        with get_sessionmaker()() as session:
+            added = seed(session)
+        logger.info(
+            "auto-seed: %s", "seeded demo wallets" if added else "demo wallets already exist"
+        )
+    stop_worker: threading.Event | None = None
+    worker_thread: threading.Thread | None = None
+    if settings.embedded_outbox_worker:
+        from xmoney.outbox.worker import default_handlers, run_forever
+
+        stop_worker = threading.Event()
+        handlers = default_handlers()
+        worker_thread = threading.Thread(
+            target=run_forever,
+            args=(handlers, stop_worker),
+            name="xmoney-outbox-worker",
+            daemon=True,
+        )
+        worker_thread.start()
+        logger.info("embedded outbox worker started")
+    try:
+        yield
+    finally:
+        if stop_worker is not None:
+            stop_worker.set()
+        if worker_thread is not None:
+            worker_thread.join(timeout=5.0)
+            logger.info("embedded outbox worker stopped")
 
 
 def create_app() -> FastAPI:

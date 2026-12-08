@@ -7,6 +7,7 @@ import {
   useQueryClient,
   type QueryClient,
 } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 
 import {
   api,
@@ -27,6 +28,7 @@ declare module "@tanstack/react-query" {
 }
 
 export const keys = {
+  health: ["health"] as const,
   me: ["me"] as const,
   balance: ["balance"] as const,
   history: ["history"] as const,
@@ -44,6 +46,33 @@ export const keys = {
   consoleDlq: ["console-dlq"] as const,
   consoleAudit: ["console-audit"] as const,
 };
+
+/**
+ * Silently pings `/health` so a sleeping free-tier API starts booting while the
+ * visitor reads the landing page. If it takes >2s, surfaces a calm waking notice.
+ */
+export function useApiWarmup() {
+  const [slow, setSlow] = useState(false);
+  const query = useQuery({
+    queryKey: keys.health,
+    queryFn: () => unwrap(api.GET("/health")),
+    retry: 2,
+    retryDelay: 3_000,
+    staleTime: 60_000,
+  });
+
+  const isPending = query.isPending || query.isFetching;
+  useEffect(() => {
+    if (!isPending) return;
+    const timer = setTimeout(() => setSlow(true), 2_000);
+    return () => clearTimeout(timer);
+  }, [isPending]);
+
+  return {
+    isWarm: query.isSuccess,
+    showWakingNotice: slow && isPending && !query.isSuccess,
+  };
+}
 
 /** The signed-in user, or null when there is no session. Other errors still throw. */
 export function useMe() {
