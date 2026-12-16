@@ -25,8 +25,8 @@ gitleaks detect --source . --verbose --redact --exit-code 1
 
 # Images the demo actually ships
 docker compose --profile app build
-trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 xmoney-kenya-api:latest
-trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 xmoney-kenya-web:latest
+trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 tuza-pay-api:latest
+trivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 tuza-pay-web:latest
 ```
 
 `pip-audit` fails the job on any reported vulnerability. `npm audit --audit-level=high` fails on high or critical only (moderate and low are listed in the log). Trivy fails on high or critical issues **that have a fix**. Unfixed distro CVEs are published below when they appear, rather than blocking every PR on a base-image lag.
@@ -40,7 +40,7 @@ Gitleaks uses [`.gitleaks.toml`](../../.gitleaks.toml). Documented sandbox place
 | pip-audit | `api` with `[dev]` | 0 (job fails otherwise) | 0 | none |
 | npm audit --omit=dev | `web` production tree | 0 (job fails otherwise) | 0 | none |
 | gitleaks | git history | n/a | n/a | none |
-| Trivy | `xmoney-kenya-api`, `xmoney-kenya-web` | 0 with a fix | 0 with a fix | none |
+| Trivy | `tuza-pay-api`, `tuza-pay-web` | 0 with a fix | 0 with a fix | none |
 
 Accepted findings: **none.** The API and web Dockerfiles run `apt-get upgrade` / `apk upgrade` at image build so high/critical issues that already have a distro fix are not left sitting on a stale base tag. If Trivy still fails, list the CVE here with a reason and a review date within 7 days instead of silencing the job.
 
