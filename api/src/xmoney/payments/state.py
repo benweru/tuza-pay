@@ -4,10 +4,10 @@
     initiated -> failed       push refused
     initiated -> expired      push never accepted in time
     pending   -> succeeded    STK Query: paid (a success callback is not enough)
-    pending   -> failed       callback or STK Query: cancelled, timed out, no funds
+    pending   -> failed       STK Query: cancelled, timed out, wrong PIN, or no funds
     pending   -> expired      no answer in time
     expired   -> succeeded    a late STK Query: paid
-    expired   -> failed       a late answer: not paid
+    expired   -> failed       allowed by table/trigger, but no longer taken by resolver
 
 `expired` is "we stopped waiting", not "no money moved". A late callback is
 only a hint; STK Query must still confirm before the wallet is credited.

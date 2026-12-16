@@ -55,7 +55,7 @@ Solid lines are built. The licensed-partner boundary is a design on paper (see [
 
 | Area | What it does | Where |
 | --- | --- | --- |
-| **M-PESA top-ups** | STK Push to the user's phone. A success callback only records that a callback arrived; the wallet is credited **only after an STK Query confirms** the payment on the rail, so duplicate or forged callbacks cannot mint money. | [ADR 005](docs/adr/005-stk-topup-state-machine.md), [ADR 009](docs/adr/009-stk-query-before-credit.md), [critique](docs/critique/m2-stk-query-confirm.md) |
+| **M-PESA top-ups** | STK Push to the user's phone. A success callback only records that a callback arrived; the wallet is credited **only after an STK Query confirms** the payment on the rail, so duplicate or forged callbacks cannot mint money. A failure callback is treated the same way: the top-up is marked failed **only after STK Query returns a definitive failure code**, so a forged failure cannot deny credit to a customer who paid. A top-up with no callback is queried by the stale resolver before anything is decided. | [ADR 005](docs/adr/005-stk-topup-state-machine.md), [ADR 009](docs/adr/009-stk-query-before-credit.md), [ADR 024](docs/adr/024-confirm-failure-with-stk-query.md), [critique](docs/critique/m2-stk-query-confirm.md) |
 | **Handle-to-handle transfers** | Send to an `@handle` with a fee quote. Both wallets are locked in id order before the balance check, so concurrent sends cannot overdraw. | [ADR 010](docs/adr/010-wallet-running-balance-no-float-lock.md), [ADR 014](docs/adr/014-p2p-fee-engine.md) |
 | **B2C cash-out** | A user withdraws to their own M-PESA number. Funds are held first, then settled or released from the B2C result; a timeout keeps the hold rather than refunding early. | [ADR 013](docs/adr/013-b2c-cashout.md) |
 | **Creator tip feed** | A mock social feed (`/feed`) of seeded creator posts. A fan taps **Tip**, picks KES 50, 100, 200 or a custom amount, and pays from their wallet balance or straight from M-PESA with an STK Push that is confirmed by an STK Query. The tip is saved before any money moves, then posts to the ledger **once** as an ordinary handle-to-handle transfer from the fan to the creator, using the existing transfer code and idempotency keys derived from the tip. The fan sees pending, confirmed or failed. The creator's earnings page (`/earnings`) refreshes every 5 seconds and offers **Pay out to M-PESA**, which opens the existing B2C cash-out. Every payment screen is labelled "Simulated: Daraja sandbox, no real money". Runs on the local Daraja mock or the Daraja sandbox; all money is simulated. | [ADR 023](docs/adr/023-creator-tips.md), `api/src/xmoney/tips/`, `web/app/feed/` |
@@ -85,8 +85,8 @@ Solid lines are built. The licensed-partner boundary is a design on paper (see [
 
 | Evidence | Result | Where |
 | --- | --- | --- |
-| Automated tests | **318 pytest tests** pass, including property-based ledger tests (200 examples each) and a 1,000-fault chaos suite, plus Playwright end-to-end tests | `api/tests/`, `web/e2e/` |
-| Coverage | **88.3%** API line coverage; CI enforces at least 80% | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
+| Automated tests | **343 pytest tests** pass, including property-based ledger tests (200 examples each) and a 1,000-fault chaos suite, plus Playwright end-to-end tests | `api/tests/`, `web/e2e/` |
+| Coverage | **88.4%** API line coverage; CI enforces at least 80% | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | CI | **6 jobs** on every PR: `api`, `web`, `compose`, `e2e`, `terraform`, `security` | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | "Broke it on purpose" checks | Guards were deleted one at a time and the suite confirmed to fail, then reverted. For example, removing the top-up row lock makes `test_concurrent_duplicate_callbacks_apply_once` fail, and skipping the sender lock makes `test_100_concurrent_sends_never_overdraw` fail. | [`docs/evidence/correctness.md`](docs/evidence/correctness.md) |
 | Chaos suite | 1,000 injected faults (duplicate, dropped and delayed callbacks, unmatched receipts) plus a killed worker: **0 unexplained differences, 0 ledger drift** | [`docs/evidence/chaos.md`](docs/evidence/chaos.md) |
@@ -118,7 +118,6 @@ make demo
 
 - **Sandbox only.** No production M-PESA agreement, no licensed partner integration, and no real funds.
 - **The licensed-partner boundary is a design, not code.** The trust-account and settlement arrangement is being written up on paper.
-- **Failure callbacks are still trusted without a check.** A failure callback can mark a pending top-up as failed without an STK Query, which can deny credit until resolved. This is on the roadmap.
 - **The staff audit log is not yet protected by the database.** Rows are written as append-only by convention, but no trigger blocks edits, so it is not claimed to be tamper-evident.
 - **No duplicate-send warning.** A user who taps send twice with different idempotency keys can pay twice.
 - **No KYC tiers, transaction limits or AML rules yet.**

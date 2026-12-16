@@ -557,6 +557,13 @@ def test_failed_stk_fails_tip_without_transfer(db: Session) -> None:
     topup = db.get(Topup, started.topup_id, populate_existing=True)
     assert topup is not None and topup.checkout_request_id is not None
 
+    rail.query_result = StkQueryResult(
+        checkout_request_id=topup.checkout_request_id,
+        processing=False,
+        result_code=1032,
+        result_desc="Request cancelled by user",
+        outcome=None,
+    )
     handle_stk_callback(db, rail, _callback(topup.checkout_request_id, code=1032, shillings=100))
 
     failed = get_tip(db, rails, tip_id=started.id, user_id=fan.id)
