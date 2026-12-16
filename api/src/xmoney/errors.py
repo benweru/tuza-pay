@@ -181,6 +181,21 @@ class NotFound(XMoneyError):
     http_status = 404
 
 
+class TipNotFound(XMoneyError):
+    code = "tip_not_found"
+    http_status = 404
+
+
+class PostNotFound(XMoneyError):
+    code = "post_not_found"
+    http_status = 404
+
+
+class InvalidTip(XMoneyError):
+    code = "invalid_tip"
+    http_status = 422
+
+
 class RateLimited(XMoneyError):
     code = "rate_limited"
     http_status = 429
