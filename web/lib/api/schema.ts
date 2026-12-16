@@ -618,6 +618,46 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/creator/earnings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Creator Earnings
+     * @description Confirmed tip totals and recent tips for the signed-in creator.
+     */
+    get: operations["read_creator_earnings_v1_creator_earnings_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/feed": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Feed
+     * @description List seeded creator posts available for tipping.
+     */
+    get: operations["read_feed_v1_feed_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/handles/{handle}": {
     parameters: {
       query?: never;
@@ -808,6 +848,46 @@ export interface paths {
      *     on the public demo. Replaying the same key and body returns the original.
      */
     post: operations["create_sandbox_entry_v1_sandbox_journal_entries_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tips": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start Tip
+     * @description Tip a creator's post from wallet balance or M-PESA STK Push.
+     */
+    post: operations["start_tip_v1_tips_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tips/{tip_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Tip
+     * @description Read tip status. Pending M-PESA tips are resolved and settled on poll.
+     */
+    get: operations["read_tip_v1_tips__tip_id__get"];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -1319,6 +1399,53 @@ export interface components {
      * @enum {string}
      */
     Direction: "debit" | "credit";
+    /** EarningLineOut */
+    EarningLineOut: {
+      /** Amount Cents */
+      amount_cents: number;
+      /**
+       * Confirmed At
+       * Format: date-time
+       */
+      confirmed_at: string;
+      /** Fan Handle */
+      fan_handle: string;
+      /** Post Id */
+      post_id: string;
+      /**
+       * Tip Id
+       * Format: uuid
+       */
+      tip_id: string;
+    };
+    /** EarningsOut */
+    EarningsOut: {
+      /** Count */
+      count: number;
+      /** Recent */
+      recent: components["schemas"]["EarningLineOut"][];
+      /** Total Cents */
+      total_cents: number;
+    };
+    /** FeedOut */
+    FeedOut: {
+      /** Posts */
+      posts: components["schemas"]["FeedPostOut"][];
+    };
+    /** FeedPostOut */
+    FeedPostOut: {
+      /** Caption */
+      caption: string;
+      /** Creator Handle */
+      creator_handle: string;
+      /** Id */
+      id: string;
+      /**
+       * Posted At
+       * Format: date-time
+       */
+      posted_at: string;
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
@@ -1576,6 +1703,72 @@ export interface components {
       Password: string;
       /** Timestamp */
       Timestamp: string;
+    };
+    /** TipIn */
+    TipIn: {
+      /**
+       * Amount Cents
+       * @example 10000
+       */
+      amount_cents: number;
+      /**
+       * Phone
+       * @example +254712345000
+       */
+      phone?: string | null;
+      /**
+       * Post Id
+       * @example post_shiku_pilau
+       */
+      post_id: string;
+      /**
+       * Rail
+       * @example mock
+       */
+      rail?: string | null;
+      /**
+       * Source
+       * @example wallet
+       * @enum {string}
+       */
+      source: "wallet" | "mpesa";
+    };
+    /** TipOut */
+    TipOut: {
+      /** Amount Cents */
+      amount_cents: number;
+      /** Confirmed At */
+      confirmed_at: string | null;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Creator Handle */
+      creator_handle: string;
+      /** Failure Reason */
+      failure_reason: string | null;
+      /** Fan Handle */
+      fan_handle: string;
+      /** Fee Cents */
+      fee_cents: number | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Idempotent Replay */
+      idempotent_replay: boolean;
+      /** Post Id */
+      post_id: string;
+      /** Source */
+      source: string;
+      /** Status */
+      status: string;
+      /** Topup Id */
+      topup_id: string | null;
+      /** Transfer Id */
+      transfer_id: string | null;
     };
     /** TopupIn */
     TopupIn: {
@@ -2819,6 +3012,57 @@ export interface operations {
       };
     };
   };
+  read_creator_earnings_v1_creator_earnings_get: {
+    parameters: {
+      query?: {
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EarningsOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_feed_v1_feed_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FeedOut"];
+        };
+      };
+    };
+  };
   get_handle_v1_handles__handle__get: {
     parameters: {
       query?: never;
@@ -3119,6 +3363,81 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["JournalEntryOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  start_tip_v1_tips_post: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["TipIn"];
+      };
+    };
+    responses: {
+      /** @description Idempotent replay */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TipOut"];
+        };
+      };
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TipOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_tip_v1_tips__tip_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tip_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TipOut"];
         };
       };
       /** @description Validation Error */
