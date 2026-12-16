@@ -10,6 +10,12 @@ export type Cashout = Schemas["CashoutOut"];
 export type Rail = NonNullable<Schemas["TopupIn"]["rail"]>;
 export type Rails = Schemas["RailsOut"];
 export type Transfer = Schemas["TransferOut"];
+export type FeedPost = Schemas["FeedPostOut"];
+export type Feed = Schemas["FeedOut"];
+export type Tip = Schemas["TipOut"];
+export type TipSource = Schemas["TipIn"]["source"];
+export type Earnings = Schemas["EarningsOut"];
+export type EarningLine = Schemas["EarningLineOut"];
 export type HistoryItem = Schemas["HistoryItemOut"];
 export type HistoryPage = Schemas["HistoryPageOut"];
 export type InboxMessage = Schemas["InboxMessageOut"];
@@ -53,7 +59,7 @@ export async function unwrap<T>(request: Promise<Result<T>>): Promise<T> {
   try {
     result = await request;
   } catch {
-    throw new ApiError(0, "network_error", "Can't reach X Money right now. Check your connection.");
+    throw new ApiError(0, "network_error", "Can't reach Tuza right now. Check your connection.");
   }
   const { data, error, response } = result;
   if (response.ok && data !== undefined) return data;

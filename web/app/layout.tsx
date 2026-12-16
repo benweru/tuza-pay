@@ -6,13 +6,13 @@ import { SandboxBanner } from "@/components/sandbox-banner";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "X Money Kenya (sandbox)", template: "%s · X Money Kenya (sandbox)" },
+  title: { default: "Tuza (sandbox)", template: "%s · Tuza (sandbox)" },
   description:
     "Sandbox-only pay-by-@handle wallet prototype. Not affiliated with X Corp or Safaricom. Cannot move real money.",
-  applicationName: "X Money Kenya",
+  applicationName: "Tuza",
   manifest: "/manifest.webmanifest",
   icons: { apple: "/apple-touch-icon.png" },
-  appleWebApp: { capable: true, title: "X Money", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Tuza", statusBarStyle: "default" },
   robots: { index: false, follow: false },
 };
 

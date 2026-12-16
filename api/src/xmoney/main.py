@@ -26,6 +26,7 @@ from xmoney.payments.daraja_mock import DarajaMockState, build_daraja_router
 from xmoney.payments.routes import router as payments_router
 from xmoney.ratelimit.deps import limit_by_ip
 from xmoney.ratelimit.service import EVERY_REQUEST
+from xmoney.tips.routes import router as tips_router
 from xmoney.transfers.routes import router as transfers_router
 
 logger = logging.getLogger("xmoney")
@@ -39,7 +40,7 @@ _NOTICE = (
 @asynccontextmanager
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
-    logger.warning("X Money for Kenya is running in SANDBOX mode. It cannot move real money.")
+    logger.warning("Tuza is running in SANDBOX mode. It cannot move real money.")
     if settings.auto_seed_demo:
         from xmoney.db import get_sessionmaker
         from xmoney.demo import seed
@@ -77,7 +78,7 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
-        title="X Money for Kenya",
+        title="Tuza",
         version=__version__,
         summary="Sandbox-only pay-by-@handle wallet.",
         description=(
@@ -121,7 +122,7 @@ def create_app() -> FastAPI:
     @app.get("/", tags=["meta"])
     def root() -> dict[str, object]:
         return {
-            "service": "X Money for Kenya",
+            "service": "Tuza",
             "version": __version__,
             "mode": "sandbox",
             "moves_real_money": False,
@@ -146,6 +147,7 @@ def create_app() -> FastAPI:
         inbox_router,
         payments_router,
         transfers_router,
+        tips_router,
         history_router,
         ledger_router,
     ):

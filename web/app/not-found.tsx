@@ -5,7 +5,7 @@ export default function NotFound() {
   return (
     <PublicShell>
       <PageTitle title="Page not found" subtitle="That page doesn't exist in this wallet." />
-      <ButtonLink href="/">Go to X Money</ButtonLink>
+      <ButtonLink href="/">Go to Tuza</ButtonLink>
     </PublicShell>
   );
 }

@@ -37,6 +37,7 @@ from xmoney.ledger.service import seed_system_accounts
 from xmoney.payments import models as payments_models  # noqa: F401
 from xmoney.payments.cashouts import handle_b2c_callback, start_cashout
 from xmoney.payments.daraja import parse_b2c_result, parse_stk_callback
+from xmoney.payments.deps import Rails
 from xmoney.payments.jobs import send_due
 from xmoney.payments.models import Cashout, Topup
 from xmoney.payments.provider import (
@@ -54,6 +55,9 @@ from xmoney.ratelimit import models as ratelimit_models  # noqa: F401
 from xmoney.recon import models as recon_models  # noqa: F401
 from xmoney.reversals import models as reversals_models  # noqa: F401
 from xmoney.suspense import models as suspense_models  # noqa: F401
+from xmoney.tips import models as tips_models  # noqa: F401
+from xmoney.tips.models import TipSource
+from xmoney.tips.service import create_tip
 from xmoney.transfers import models as transfers_models  # noqa: F401
 from xmoney.transfers.fees import ensure_default_p2p_schedule
 from xmoney.transfers.service import send
@@ -72,6 +76,8 @@ DEMO_USERS = (
     DemoUser("amina", "+254712345000", (5_000,)),
     DemoUser("baraka", "+254733111000", (2_000, 1_500)),
     DemoUser("wanjiku", "+254701222000", (3_000,)),
+    DemoUser("shiku_cooks", "+254711444000", ()),
+    DemoUser("nairobi_lens", "+254722555000", ()),
 )
 
 # (from, to, KES, note), in order.
@@ -80,6 +86,12 @@ DEMO_SENDS = (
     ("baraka", "wanjiku", 1_200, "Matatu fare, Thika road trip"),
     ("wanjiku", "amina", 300, "Chai"),
     ("amina", "wanjiku", 2_000, "Chama contribution"),
+)
+
+# (post_id, KES), tipped from amina's wallet.
+DEMO_TIPS = (
+    ("post_shiku_pilau", 100),
+    ("post_lens_uhuru", 200),
 )
 
 
@@ -151,6 +163,21 @@ def seed(session: Session) -> bool:
             note=note,
         )
     _seed_cashout(session, rail, users["amina"], 500, key="seed:cashout:amina")
+    amina = users["amina"]
+    rails = Rails.of(rail)
+    for i, (post_id, kes) in enumerate(DEMO_TIPS, start=1):
+        create_tip(
+            session,
+            rails,
+            fan_user_id=amina.id,
+            fan_handle=amina.handle,
+            fan_wallet_id=amina.wallet_account_id,
+            fan_phone=amina.phone_e164,
+            post_id=post_id,
+            amount_cents=kes * 100,
+            source=TipSource.WALLET,
+            idempotency_key=f"seed:tip:{i}",
+        )
     seed_staff_user(session)
     return True
 
