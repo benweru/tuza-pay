@@ -13,7 +13,7 @@ Logging every callback and calling STK Query when one is dropped is what 005 alr
 
 ## Weakest parts, ranked
 
-1. **Failure callbacks still win without a query.** `_ingest_callback` calls `_apply` for any non-zero `ResultCode`. Anyone with the URL token can fail a pending top-up that the customer later paid. The wallet does not mint, but the customer is not credited unless a later query or late success path runs. `resolve_topup` will not query a `failed` row. This is a denial of credit, not a mint, and it is still a shared-string trust issue.
+1. **Failure callbacks still win without a query.** `_ingest_callback` calls `_apply` for any non-zero `ResultCode`. Anyone with the URL token can fail a pending top-up that the customer later paid. The wallet does not mint, but the customer is not credited unless a later query or late success path runs. `resolve_topup` will not query a `failed` row. This is a denial of credit, not a mint, and it is still a shared-string trust issue. Addressed in [ADR 024](../adr/024-confirm-failure-with-stk-query.md).
 2. **`recorded` is a log disposition, not a status.** Polling has to notice a recorded success and query immediately. If that lookup is wrong, a genuine callback sits in `pending` until `STK_QUERY_AFTER_SECONDS`. The GET path does this via `_has_recorded_success`; a missed index is not the problem today (the table is small), the implicit state is.
 
 ## What would raise the bar next
