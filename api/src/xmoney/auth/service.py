@@ -230,7 +230,7 @@ def _issue_challenge(session: Session, user: User, now: datetime, ttl: int) -> S
         session,
         phone_e164=user.phone_e164,
         body=(
-            f"X Money sandbox: your sign-in code is {code}. "
+            f"Tuza sandbox: your sign-in code is {code}. "
             f"It expires in {ttl // 60} minutes. Never share it."
         ),
     )
