@@ -115,7 +115,7 @@ class Settings(BaseSettings):
     def refuse_real_money(self) -> Settings:
         if self.sandbox_mode is not True:
             raise ValueError(
-                "Refusing to start: X Money for Kenya is a sandbox prototype and "
+                "Refusing to start: Tuza is a sandbox prototype and "
                 "cannot be configured to move real money."
             )
         try:
