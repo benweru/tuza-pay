@@ -86,7 +86,7 @@ function Compose({ onReady }: { onReady: (draft: Draft) => void }) {
               </span>
             </>
           ) : (
-            "Pay anyone with an X Money handle."
+            "Pay anyone with a Tuza handle."
           )
         }
       />

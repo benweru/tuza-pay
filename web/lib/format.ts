@@ -24,6 +24,16 @@ export function parseKesToCents(input: string): number | null {
   return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
 }
 
+/** Whole shillings only (e.g. "100" → 10000 cents). Rejects decimals, zero, and unsafe values. */
+export function parseWholeShillingKesToCents(input: string): number | null {
+  const cleaned = input.trim().replace(/[,\s]/g, "").replace(/^KES/i, "");
+  if (!/^\d+$/.test(cleaned)) return null;
+  const shillings = Number(cleaned);
+  if (!Number.isSafeInteger(shillings) || shillings <= 0) return null;
+  const cents = shillings * 100;
+  return Number.isSafeInteger(cents) ? cents : null;
+}
+
 /** Accept 0712 345 678, 712345678, 254712345678, or +254712345678; return E.164 or null. */
 export function normalizeKenyanPhone(input: string): string | null {
   const digits = input.replace(/[\s-]/g, "");
@@ -50,4 +60,16 @@ const dateTime = new Intl.DateTimeFormat("en-KE", {
 
 export function formatWhen(iso: string): string {
   return dateTime.format(new Date(iso));
+}
+
+export function formatRelativeTime(iso: string): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return "Just now";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay < 7) return `${diffDay}d ago`;
+  return formatWhen(iso);
 }

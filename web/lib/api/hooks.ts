@@ -18,6 +18,8 @@ import {
   type Me,
   type Rail,
   type StaffMe,
+  type Tip,
+  type TipSource,
   type Topup,
 } from "./client";
 
@@ -34,6 +36,9 @@ export const keys = {
   history: ["history"] as const,
   topup: (id: string) => ["topup", id] as const,
   cashout: (id: string) => ["cashout", id] as const,
+  feed: ["feed"] as const,
+  tip: (id: string) => ["tip", id] as const,
+  earnings: ["earnings"] as const,
   rails: ["rails"] as const,
   inbox: (phone: string) => ["inbox", phone] as const,
   staffMe: ["staff-me"] as const,
@@ -481,6 +486,7 @@ export function useStartCashout() {
 
 const FINAL_TOPUP = new Set(["succeeded", "failed", "expired"]);
 const FINAL_CASHOUT = new Set(["succeeded", "failed"]);
+const FINAL_TIP = new Set(["confirmed", "failed"]);
 
 export function isFinalTopup(topup: Topup | undefined): boolean {
   return !!topup && FINAL_TOPUP.has(topup.status);
@@ -528,6 +534,77 @@ export function useCashoutStatus(id: string | null) {
   });
 }
 
+export function useFeed() {
+  return useQuery({
+    queryKey: keys.feed,
+    queryFn: () => unwrap(api.GET("/v1/feed")),
+  });
+}
+
+export function useStartTip() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      idempotencyKey,
+      ...body
+    }: {
+      post_id: string;
+      amount_cents: number;
+      source: TipSource;
+      phone?: string | null;
+      rail?: Rail | null;
+      idempotencyKey: string;
+    }) =>
+      unwrap(
+        api.POST("/v1/tips", {
+          body,
+          params: { header: { "Idempotency-Key": idempotencyKey } },
+        }),
+      ),
+    onSuccess: (tip) => {
+      queryClient.setQueryData(keys.tip(tip.id), tip);
+      if (isFinalTip(tip)) {
+        refreshWallet(queryClient);
+        void queryClient.invalidateQueries({ queryKey: keys.earnings });
+      }
+    },
+  });
+}
+
+export function isFinalTip(tip: Tip | undefined): boolean {
+  return !!tip && FINAL_TIP.has(tip.status);
+}
+
+/** Poll a tip until confirmed or failed, then refresh wallet balance, history, and earnings. */
+export function useTipStatus(id: string | null) {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: keys.tip(id ?? ""),
+    enabled: !!id,
+    queryFn: async () => {
+      const tip = await unwrap(api.GET("/v1/tips/{tip_id}", { params: { path: { tip_id: id! } } }));
+      if (isFinalTip(tip)) {
+        refreshWallet(queryClient);
+        void queryClient.invalidateQueries({ queryKey: keys.earnings });
+      }
+      return tip;
+    },
+    refetchInterval: (query) => (isFinalTip(query.state.data) ? false : 1_500),
+  });
+}
+
+export function useEarnings() {
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: keys.earnings,
+    queryFn: async () => {
+      void queryClient.invalidateQueries({ queryKey: keys.balance });
+      return unwrap(api.GET("/v1/creator/earnings"));
+    },
+    refetchInterval: 5_000,
+  });
+}
+
 export { newIdempotencyKey };
 
 function refreshWallet(queryClient: QueryClient) {
@@ -538,4 +615,5 @@ function refreshWallet(queryClient: QueryClient) {
 function resetWallet(queryClient: QueryClient) {
   queryClient.removeQueries({ queryKey: keys.balance });
   queryClient.removeQueries({ queryKey: keys.history });
+  queryClient.removeQueries({ queryKey: keys.earnings });
 }

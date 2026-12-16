@@ -224,7 +224,7 @@ class TransactionStatusBody(BaseModel):
 
 def create_daraja_mock_app(state: DarajaMockState | None = None) -> FastAPI:
     mock_state = state or DarajaMockState()
-    app = FastAPI(title="X Money Daraja mock", docs_url=None, redoc_url=None)
+    app = FastAPI(title="Tuza Daraja mock", docs_url=None, redoc_url=None)
     app.state.daraja = mock_state
     app.include_router(build_daraja_router())
     return app

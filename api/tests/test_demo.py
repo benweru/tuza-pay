@@ -26,7 +26,13 @@ def _balances(db: Session) -> dict[str, int]:
 
 def test_seed_adds_three_wallets_with_history(db: Session) -> None:
     assert seed(db) is True
-    assert _balances(db) == {"amina": 2_337_00, "baraka": 2_742_00, "wanjiku": 5_899_00}
+    assert _balances(db) == {
+        "amina": 2_036_00,
+        "baraka": 2_742_00,
+        "wanjiku": 5_899_00,
+        "shiku_cooks": 100_00,
+        "nairobi_lens": 200_00,
+    }
 
     topups = db.scalars(select(Topup)).all()
     assert len(topups) == 4
@@ -39,13 +45,21 @@ def test_seed_adds_three_wallets_with_history(db: Session) -> None:
         db, user_id=amina.user_id, wallet_account_id=amina.wallet_account_id, limit=10
     )
     kinds = [item.kind.value for item in page.items]
-    assert kinds == ["cashout", "transfer_out", "transfer_in", "transfer_out", "topup"]
+    assert kinds == [
+        "transfer_out",
+        "transfer_out",
+        "cashout",
+        "transfer_out",
+        "transfer_in",
+        "transfer_out",
+        "topup",
+    ]
 
 
 def test_seed_runs_once(db: Session) -> None:
     assert seed(db) is True
     assert seed(db) is False
-    assert db.scalar(select(func.count()).select_from(User)) == 3
+    assert db.scalar(select(func.count()).select_from(User)) == 5
 
 
 def test_seed_wallets_cannot_sign_in_without_a_seed_pin(client, db: Session) -> None:
@@ -70,7 +84,13 @@ def test_reset_removes_visitors_and_restores_the_seed(db: Session) -> None:
     reset(db)
     handles = set(db.scalars(select(User.handle)).all())
     assert handles == {demo.handle for demo in DEMO_USERS}
-    assert _balances(db) == {"amina": 2_337_00, "baraka": 2_742_00, "wanjiku": 5_899_00}
+    assert _balances(db) == {
+        "amina": 2_036_00,
+        "baraka": 2_742_00,
+        "wanjiku": 5_899_00,
+        "shiku_cooks": 100_00,
+        "nairobi_lens": 200_00,
+    }
 
 
 def test_reset_needs_confirmation(capsys: pytest.CaptureFixture[str]) -> None:
@@ -85,7 +105,7 @@ def test_the_command_seeds_and_resets(db: Session) -> None:
     main(["seed"])
     main(["reset", "--yes"])
     db.rollback()
-    assert db.scalar(select(func.count()).select_from(User)) == 3
+    assert db.scalar(select(func.count()).select_from(User)) == 5
 
 
 def test_demo_sign_in_seeds_and_opens_a_session_for_amina(client) -> None:

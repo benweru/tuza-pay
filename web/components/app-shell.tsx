@@ -7,7 +7,15 @@ import { createContext, useContext, useEffect, type ReactNode } from "react";
 import type { Me } from "@/lib/api/client";
 import { useMe, useSignOut } from "@/lib/api/hooks";
 
-import { HistoryIcon, HomeIcon, InboxIcon, LogOutIcon, SendIcon, TopUpIcon } from "./icons";
+import {
+  FeedIcon,
+  HistoryIcon,
+  HomeIcon,
+  InboxIcon,
+  LogOutIcon,
+  SendIcon,
+  TopUpIcon,
+} from "./icons";
 import { Alert, Button, Skeleton, cx } from "./ui";
 
 const MeContext = createContext<Me | null>(null);
@@ -20,6 +28,7 @@ export function useSignedInUser(): Me {
 
 const NAV = [
   { href: "/home/", label: "Home", icon: HomeIcon },
+  { href: "/feed/", label: "Feed", icon: FeedIcon },
   { href: "/send/", label: "Send", icon: SendIcon },
   { href: "/top-up/", label: "Top up", icon: TopUpIcon },
   { href: "/history/", label: "History", icon: HistoryIcon },
@@ -126,7 +135,7 @@ function BottomNav() {
       aria-label="Wallet"
       className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-4">
+      <ul className="mx-auto grid max-w-md grid-cols-5">
         {NAV.map(({ href, label, icon: NavIcon }) => {
           const active = pathname === href || pathname === href.slice(0, -1);
           return (
