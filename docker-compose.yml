@@ -23,7 +23,7 @@ services:
 
   api:
     profiles: ["app"]
-    image: xmoney-kenya-api
+    image: tuza-pay-api
     build: ./api
     environment:
       SANDBOX_MODE: "true"
@@ -54,7 +54,7 @@ services:
 
   worker:
     profiles: ["app"]
-    image: xmoney-kenya-api
+    image: tuza-pay-api
     command: ["xmoney-outbox-worker"]
     environment:
       SANDBOX_MODE: "true"
@@ -72,6 +72,7 @@ services:
   # The static wallet app behind nginx, which also proxies /api/* to the API (same origin).
   web:
     profiles: ["app"]
+    image: tuza-pay-web
     build: ./web
     ports:
       - "3000:3000"
