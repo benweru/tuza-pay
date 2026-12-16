@@ -6,7 +6,7 @@ never run inside a database transaction. Each state change locks the top-up
 row, so a callback, a duplicate of it, and an STK Query answer are applied
 one at a time. A success callback is evidence that something arrived; the
 wallet is credited only when STK Query for that CheckoutRequestID says the
-payment succeeded. Failure callbacks still fail the top-up immediately. The
+payment succeeded. Failure callbacks are recorded and confirmed the same way. The
 wallet credit is posted in the same transaction as the status change.
 """
 
@@ -54,6 +54,7 @@ from xmoney.payments.state import FINAL, transition
 logger = logging.getLogger("xmoney.topups")
 
 MAX_TOPUP_CENTS = 250_000 * 100
+DEFINITIVE_FAILURE_CODES: frozenset[int] = frozenset({1, 1032, 1037, 2001})
 _UNIQUE_VIOLATION = "23505"
 _ACCOUNT_REFERENCE = "XMONEY"
 _DESCRIPTION = "Wallet topup"
@@ -229,7 +230,7 @@ def resolve_topup(
 ) -> Topup:
     """Ask the rail about a top-up waiting too long, and expire it once it is too old.
 
-    A recorded success callback is confirmed immediately, without waiting for
+    A recorded callback is confirmed immediately, without waiting for
     STK_QUERY_AFTER_SECONDS. With no provider (its rail is no longer offered),
     the top-up can only expire.
     """
@@ -241,13 +242,14 @@ def resolve_topup(
     age = now - topup.created_at
     status = TopupStatus(topup.status)
     checkout_request_id = topup.checkout_request_id
-    recorded = _has_recorded_success(session, topup_id)
+    recorded = _has_recorded(session, topup_id)
+    recorded_success = _has_recorded(session, topup_id, succeeded=True)
     waiting = status in (TopupStatus.INITIATED, TopupStatus.PENDING)
     if not waiting and not (status is TopupStatus.EXPIRED and recorded):
         return topup
     if not recorded and age < timedelta(seconds=settings.stk_query_after_seconds):
         return topup
-    give_up = (not recorded) and age >= timedelta(seconds=settings.stk_expire_after_seconds)
+    give_up = (not recorded_success) and age >= timedelta(seconds=settings.stk_expire_after_seconds)
     recently_queried = topup.queried_at is not None and now - topup.queried_at < timedelta(
         seconds=settings.stk_query_interval_seconds
     )
@@ -266,10 +268,17 @@ def resolve_topup(
         try:
             query = provider.stk_query(checkout_request_id)
         except (ProviderError, httpx.HTTPError):
-            logger.warning("STK Query failed for top-up %s", topup.id, exc_info=True)
+            logger.warning("STK Query failed for top-up %s", topup_id, exc_info=True)
             query = None
         if query is not None and not query.processing and query.result_code is not None:
-            answer = RailResult(result_code=query.result_code, result_desc=query.result_desc)
+            if query.result_code == 0 or query.result_code in DEFINITIVE_FAILURE_CODES:
+                answer = RailResult(result_code=query.result_code, result_desc=query.result_desc)
+            else:
+                logger.warning(
+                    "Ignoring non-definitive STK Query ResultCode %s for top-up %s",
+                    query.result_code,
+                    topup_id,
+                )
     if not queried and not give_up:
         return topup
 
@@ -277,16 +286,19 @@ def resolve_topup(
         locked = session.scalar(select(Topup).where(Topup.id == topup_id).with_for_update())
         assert locked is not None
         locked_status = TopupStatus(locked.status)
-        if locked_status in (TopupStatus.INITIATED, TopupStatus.PENDING) or (
-            locked_status is TopupStatus.EXPIRED and recorded
-        ):
+        if locked_status in (TopupStatus.INITIATED, TopupStatus.PENDING):
             if queried:
                 locked.queried_at = now
             if answer is not None:
                 _apply(session, locked, answer, now)
-            elif give_up:
+            elif give_up and not _has_recorded(session, topup_id, succeeded=True):
                 transition(locked, TopupStatus.EXPIRED, now)
                 locked.result_desc = "No answer from M-PESA before the top-up expired"
+        elif locked_status is TopupStatus.EXPIRED:
+            if queried:
+                locked.queried_at = now
+            if answer is not None and answer.succeeded:
+                _apply(session, locked, answer, now)
     session.refresh(locked)
     return locked
 
@@ -294,7 +306,7 @@ def resolve_topup(
 def _confirm_with_query(
     session: Session, provider: PaymentsProvider, topup_id: UUID, now: datetime
 ) -> None:
-    """Confirm a recorded success callback with STK Query. Rail call is outside a txn."""
+    """Confirm a recorded callback with STK Query. Rail call is outside a txn."""
     resolve_topup(session, provider, topup_id, now=now, confirm=True)
 
 
@@ -403,23 +415,22 @@ def _record_refusal(session: Session, topup_id: UUID, reason: str, now: datetime
     return topup
 
 
-def _has_recorded_success(session: Session, topup_id: UUID) -> bool:
-    found = session.scalar(
-        select(StkCallbackLog.id)
-        .where(
-            StkCallbackLog.topup_id == topup_id,
-            StkCallbackLog.disposition == CallbackDisposition.RECORDED.value,
-            StkCallbackLog.result_code == 0,
-        )
-        .limit(1)
+def _has_recorded(session: Session, topup_id: UUID, *, succeeded: bool | None = None) -> bool:
+    stmt = select(StkCallbackLog.id).where(
+        StkCallbackLog.topup_id == topup_id,
+        StkCallbackLog.disposition == CallbackDisposition.RECORDED.value,
     )
-    return found is not None
+    if succeeded is True:
+        stmt = stmt.where(StkCallbackLog.result_code == 0)
+    elif succeeded is False:
+        stmt = stmt.where(StkCallbackLog.result_code != 0)
+    return session.scalar(stmt.limit(1)) is not None
 
 
 def _ingest_callback(
     session: Session, topup: Topup, result: RailResult, now: datetime
 ) -> CallbackDisposition:
-    """Handle one callback. Success is recorded; only a failure or a later query credits."""
+    """Handle one callback. Both success and failure are recorded; only STK Query applies."""
     status = TopupStatus(topup.status)
     if status in FINAL:
         if result.succeeded != (status is TopupStatus.SUCCEEDED):
@@ -429,9 +440,7 @@ def _ingest_callback(
         return CallbackDisposition.DUPLICATE
     if result.succeeded and result.amount_cents not in (None, topup.amount_cents):
         return CallbackDisposition.AMOUNT_MISMATCH
-    if not result.succeeded:
-        return _apply(session, topup, result, now)
-    if _has_recorded_success(session, topup.id):
+    if _has_recorded(session, topup.id, succeeded=result.succeeded):
         if result.receipt and topup.mpesa_receipt_number is None:
             topup.mpesa_receipt_number = result.receipt
         return CallbackDisposition.DUPLICATE
