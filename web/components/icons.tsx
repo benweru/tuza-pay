@@ -118,3 +118,17 @@ export const WalletIcon = (p: IconProps) => (
     <path d="M21 9h-5a3 3 0 0 0 0 6h5z" />
   </Icon>
 );
+
+export const FeedIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="4" y="3" width="16" height="10" rx="2" />
+    <path d="M4 17h16" />
+    <path d="M4 21h10" />
+  </Icon>
+);
+
+export const SparkIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z" />
+  </Icon>
+);
