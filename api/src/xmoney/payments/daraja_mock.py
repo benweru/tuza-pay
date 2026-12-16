@@ -16,6 +16,7 @@ everyone; the suffix rules still apply.
 | 032 | cancelled by user (1032) |
 | 037 | timeout, handset unreachable (1037) |
 | 001 | insufficient funds (1) |
+| 098 | callback says cancelled (1032), STK Query says paid (0) |
 | 099 | push is accepted, callback is never sent |
 | other | the configured default, which starts as success |
 
@@ -60,16 +61,18 @@ class Behavior:
     outcome: Outcome = Outcome.SUCCESS
     delay_ms: int = 0
     drop_callback: bool = False
+    callback_outcome: Outcome | None = None
 
 
-# Suffix rules override the outcome (and, for 099, drop the callback).
+# Suffix rules override the outcome (and, for 098, callback outcome; for 099, drop callback).
 # delay_ms is always taken from the configured default.
-_SUFFIX_RULES: dict[str, tuple[Outcome, bool]] = {
-    "000": (Outcome.SUCCESS, False),
-    "032": (Outcome.CANCELLED, False),
-    "037": (Outcome.TIMEOUT, False),
-    "001": (Outcome.INSUFFICIENT_FUNDS, False),
-    "099": (Outcome.SUCCESS, True),
+_SUFFIX_RULES: dict[str, tuple[Outcome, bool, Outcome | None]] = {
+    "000": (Outcome.SUCCESS, False, None),
+    "032": (Outcome.CANCELLED, False, None),
+    "037": (Outcome.TIMEOUT, False, None),
+    "001": (Outcome.INSUFFICIENT_FUNDS, False, None),
+    "098": (Outcome.SUCCESS, False, Outcome.CANCELLED),
+    "099": (Outcome.SUCCESS, True, None),
 }
 
 
@@ -693,8 +696,13 @@ def _resolve_behavior(phone: str, default: Behavior) -> Behavior:
     rule = _SUFFIX_RULES.get(phone[-3:])
     if rule is None:
         return default
-    outcome, drop = rule
-    return Behavior(outcome=outcome, delay_ms=default.delay_ms, drop_callback=drop)
+    outcome, drop, callback_outcome = rule
+    return Behavior(
+        outcome=outcome,
+        delay_ms=default.delay_ms,
+        drop_callback=drop,
+        callback_outcome=callback_outcome,
+    )
 
 
 def _new_b2c_record(
@@ -792,14 +800,15 @@ def _accepted(record: StkRecord) -> JSONResponse:
 
 
 def _callback_payload(record: StkRecord, behavior: Behavior) -> dict[str, object]:
-    code, desc = RESULT_CODES[behavior.outcome]
+    outcome = behavior.callback_outcome or behavior.outcome
+    code, desc = RESULT_CODES[outcome]
     callback: dict[str, object] = {
         "MerchantRequestID": record.merchant_request_id,
         "CheckoutRequestID": record.checkout_request_id,
         "ResultCode": code,
         "ResultDesc": desc,
     }
-    if behavior.outcome is Outcome.SUCCESS:
+    if outcome is Outcome.SUCCESS:
         assert record.receipt is not None
         callback["CallbackMetadata"] = {
             "Item": [
