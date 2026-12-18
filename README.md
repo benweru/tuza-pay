@@ -8,7 +8,7 @@ Tuza is a working answer to that panel question, built around one user story: **
 
 [![CI](https://github.com/benweru/tuza-pay/actions/workflows/ci.yml/badge.svg)](https://github.com/benweru/tuza-pay/actions/workflows/ci.yml)
 [![Evidence](https://img.shields.io/badge/evidence-index-0a5)](docs/evidence/README.md)
-[![ADRs](https://img.shields.io/badge/decisions-23%20ADRs-0a5)](docs/adr/README.md)
+[![ADRs](https://img.shields.io/badge/decisions-25%20ADRs-0a5)](docs/adr/README.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 > **Not a licensed payment service. No real money moves.**
@@ -64,7 +64,7 @@ Solid lines are built. The licensed-partner boundary is a design on paper (see [
 | **Reliable rail calls** | STK Push and B2C requests go through a transactional outbox with retries and a dead-letter queue. | [ADR 011](docs/adr/011-transactional-outbox.md), [ADR 012](docs/adr/012-stk-push-via-outbox.md) |
 | **Reconciliation, suspense, reversals** | The reconciler classifies breaks between ledger, callbacks, status queries and a mock settlement file without moving money. Unmatched cash is parked in suspense and applied or refunded by staff. Corrections are new contra entries; large reversals need a second, different staff approver. | [ADR 015](docs/adr/015-reconciliation.md)–[ADR 017](docs/adr/017-reversals.md), [ADR 020](docs/adr/020-recon-suspense-glue.md), [ADR 021](docs/adr/021-mock-settlement-file.md) |
 | **Auth** | Phone, PIN and a one-time code. PINs are hashed with **Argon2id**, with lockout after repeated failures. Staff have separate console sessions. | [ADR 004](docs/adr/004-pin-otp-sign-in.md), [ADR 018](docs/adr/018-staff-console.md) |
-| **Staff console** | User lookup, ledger explorer, recon breaks, suspense, reversals, DLQ and an audit log of staff actions. | [ADR 018](docs/adr/018-staff-console.md) |
+| **Staff console** | User lookup, ledger explorer, recon breaks, suspense, reversals, DLQ and a tamper-evident audit log of staff actions (append-only triggers on `staff_audit_events`). | [ADR 018](docs/adr/018-staff-console.md), [ADR 025](docs/adr/025-append-only-staff-audit-log.md) |
 
 <p>
   <img src="docs/images/wallet-home.png" alt="Home: balance and recent activity" width="200" />
@@ -91,7 +91,7 @@ Solid lines are built. The licensed-partner boundary is a design on paper (see [
 | "Broke it on purpose" checks | Guards were deleted one at a time and the suite confirmed to fail, then reverted. For example, removing the top-up row lock makes `test_concurrent_duplicate_callbacks_apply_once` fail, and skipping the sender lock makes `test_100_concurrent_sends_never_overdraw` fail. | [`docs/evidence/correctness.md`](docs/evidence/correctness.md) |
 | Chaos suite | 1,000 injected faults (duplicate, dropped and delayed callbacks, unmatched receipts) plus a killed worker: **0 unexplained differences, 0 ledger drift** | [`docs/evidence/chaos.md`](docs/evidence/chaos.md) |
 | Load test (local Docker Compose, 8 VUs) | 5,006 sends at **24.3 sends/s**, p50 207 ms, p95 395 ms, p99 497 ms, **0.00% server errors**, ledger drift 0 | [`docs/evidence/load-tests.md`](docs/evidence/load-tests.md) |
-| Decision records | 23 ADRs explain each design choice and the alternatives rejected | [`docs/adr/`](docs/adr/README.md) |
+| Decision records | 25 ADRs explain each design choice and the alternatives rejected | [`docs/adr/`](docs/adr/README.md) |
 | Critiques | Written reviews of each slice, including its weakest points | [`docs/critique/`](docs/critique/README.md) |
 
 No automated mutation-testing score is claimed; the "broke it on purpose" checks above are the deliberate-fault evidence.
@@ -118,7 +118,7 @@ make demo
 
 - **Sandbox only.** No production M-PESA agreement, no licensed partner integration, and no real funds.
 - **The licensed-partner boundary is a design, not code.** The trust-account and settlement arrangement is being written up on paper.
-- **The staff audit log is not yet protected by the database.** Rows are written as append-only by convention, but no trigger blocks edits, so it is not claimed to be tamper-evident.
+- **The staff audit log is tamper-evident, not tamper-proof.** Postgres triggers block `UPDATE`, `DELETE`, and unprivileged `TRUNCATE` on `staff_audit_events`; a database superuser can still bypass them. There is no hash chain or external WORM archive.
 - **No duplicate-send warning.** A user who taps send twice with different idempotency keys can pay twice.
 - **No KYC tiers, transaction limits or AML rules yet.**
 - **Load numbers are a local baseline**, not a production capacity claim.
@@ -131,7 +131,7 @@ make demo
 
 - [x] A mock social feed UI showing the creator-tipping journey live: a fan opens a creator's post, taps **Tip**, and pays from their wallet or gets an STK Push prompt, the tip lands in the ledger, and the creator's earnings update. Creator payout reuses the existing B2C cash-out (a link from the earnings page, not an automatic payout per tip). Every payment screen is labelled **simulated**. ([ADR 023](docs/adr/023-creator-tips.md))
 - Design on paper: the licensed-partner boundary and settlement, KYC limits with a threat model, and payment states and dispute handling for a missing tip.
-- An append-only staff audit log, enforced by a database trigger and covered by a test that tries to edit it.
+- [x] An append-only staff audit log, enforced by a database trigger and covered by a test that tries to edit it ([ADR 025](docs/adr/025-append-only-staff-audit-log.md)).
 - Confirming failed payments with a status query before marking them failed.
 - A duplicate-send block for the same sender, recipient and amount within a short window.
 
