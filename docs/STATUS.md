@@ -2,10 +2,12 @@
 
 Living handoff note. Read it at the start of a session; update it at the end. Keep it short.
 
-**Last updated:** 2026-12-18 · **main:** `c964596` (Merge PR #44)
+**Last updated:** 2026-12-18 · **main:** `24d0fb3` (Merge PR #45)
 
 ## Shipped recently
 
+- **Shared agent context** – `AGENTS.md`, `.github/copilot-instructions.md` and `docs/STATUS.md` (PR #45).
+- **Shared agent roles** – playbooks in `docs/agents/`, shims for Grok Build CLI, Grok Build desktop and Copilot, `/tuza-feature` workflow, `/handoff` commands and PR template.
 - **PR #41** – Tuza rebrand and README repositioned around the social payments panel question.
 - **PR #42** – Creator tip feed: mock feed `/feed`, tip sheet (wallet or M-PESA STK), creator `/earnings`, ADR 023.
 - **PR #43** – Next.js upgraded to 16.4.6 for security advisories.
