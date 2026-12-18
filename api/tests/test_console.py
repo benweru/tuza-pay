@@ -5,8 +5,11 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import UUID
 
+import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.engine import Engine
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from xmoney.console.models import StaffAuditEvent, StaffUser
@@ -171,6 +174,45 @@ def test_audit_events_are_written(client: TestClient, db: Session) -> None:
     _staff(client, db)
     client.get("/v1/console/recon/latest")
     assert db.scalar(select(StaffAuditEvent.id)) is not None
+
+
+def test_staff_audit_events_are_append_only(client: TestClient, engine: Engine) -> None:
+    with Session(engine) as db:
+        seed_staff_user(db, handle="ops", pin=PIN)
+        db.commit()
+        signed_in = client.post("/v1/console/sign-in", json={"handle": "ops", "pin": PIN})
+        assert signed_in.status_code == 200, signed_in.text
+    client.get("/v1/console/recon/latest")
+
+    with engine.connect() as conn:
+        original_detail = conn.execute(
+            text("SELECT detail FROM staff_audit_events LIMIT 1")
+        ).scalar()
+        count_before = conn.execute(text("SELECT count(*) FROM staff_audit_events")).scalar()
+    assert original_detail is not None
+    assert count_before is not None and count_before >= 1
+
+    with pytest.raises(DBAPIError, match="append-only"):
+        with engine.begin() as conn:
+            conn.execute(text("UPDATE staff_audit_events SET detail = 'rewritten'"))
+    with pytest.raises(DBAPIError, match="append-only"):
+        with engine.begin() as conn:
+            conn.execute(text("DELETE FROM staff_audit_events"))
+    with pytest.raises(DBAPIError, match="cannot be truncated"):
+        with engine.begin() as conn:
+            conn.execute(text("TRUNCATE TABLE staff_audit_events"))
+
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT count(*) FROM staff_audit_events")).scalar()
+        assert rows == count_before
+        detail = conn.execute(text("SELECT detail FROM staff_audit_events LIMIT 1")).scalar()
+        assert detail == original_detail
+
+    suspense = client.get("/v1/console/suspense")
+    assert suspense.status_code == 200
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT count(*) FROM staff_audit_events")).scalar()
+        assert rows == count_before + 1
 
 
 def test_demo_seed_includes_staff(db: Session) -> None:
