@@ -26,7 +26,7 @@ Grok Build, Cursor, Claude Code, Gemini CLI and others. The git repo is the shar
 ## Wording and honesty
 
 - Say **"tamper-evident"**, never "tamper-proof".
-- Do **not** claim the staff audit log is tamper-evident until the Postgres append-only trigger is merged.
+- The staff audit log is **tamper-evident** (Postgres triggers on `staff_audit_events`; [ADR 025](docs/adr/025-append-only-staff-audit-log.md)). Still not tamper-proof: superusers can bypass triggers.
 - Never claim a result (test, benchmark, cost) that was not actually run.
 - Ben owns this project and must defend it to a panel. Keep ADRs and README honest about limits.
 
