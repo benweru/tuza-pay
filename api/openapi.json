@@ -1047,6 +1047,17 @@
             "title": "Fan Handle",
             "type": "string"
           },
+          "payout_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payout Status"
+          },
           "post_id": {
             "title": "Post Id",
             "type": "string"
@@ -1366,6 +1377,103 @@
         ],
         "title": "Outcome",
         "type": "string"
+      },
+      "PayoutSettingsIn": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              "manual",
+              "instant",
+              "batch"
+            ],
+            "examples": [
+              "instant"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "examples": [
+              "+254711444000"
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "PayoutSettingsIn",
+        "type": "object"
+      },
+      "PayoutSettingsOut": {
+        "properties": {
+          "auto_since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auto Since"
+          },
+          "effective_phone_e164": {
+            "title": "Effective Phone E164",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "manual",
+              "instant",
+              "batch"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "phone_e164": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone E164"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "mode",
+          "phone_e164",
+          "effective_phone_e164",
+          "auto_since",
+          "updated_at"
+        ],
+        "title": "PayoutSettingsOut",
+        "type": "object"
       },
       "PostEntryIn": {
         "additionalProperties": false,
@@ -3781,6 +3889,68 @@
         "summary": "Read Creator Earnings",
         "tags": [
           "tips"
+        ]
+      }
+    },
+    "/v1/creator/payout-settings": {
+      "get": {
+        "description": "Read the signed-in creator's automatic tip payout preference.",
+        "operationId": "read_payout_settings_v1_creator_payout_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Payout Settings",
+        "tags": [
+          "payouts"
+        ]
+      },
+      "put": {
+        "description": "Update the signed-in creator's automatic tip payout mode and optional M-PESA phone.",
+        "operationId": "write_payout_settings_v1_creator_payout_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayoutSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write Payout Settings",
+        "tags": [
+          "payouts"
         ]
       }
     },

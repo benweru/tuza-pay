@@ -73,7 +73,13 @@ def enqueue_b2c_payment(session: Session, cashout_id: UUID, now: datetime | None
 
 def production_handlers() -> dict[str, Handler]:
     """Handlers the long-running worker process registers."""
-    return {STK_PUSH: handle_stk_push, B2C_PAYMENT: handle_b2c_payment}
+    from xmoney.payouts.jobs import TIP_PAYOUT, handle_tip_payout
+
+    return {
+        STK_PUSH: handle_stk_push,
+        B2C_PAYMENT: handle_b2c_payment,
+        TIP_PAYOUT: handle_tip_payout,
+    }
 
 
 def handle_stk_push(claim: Claim) -> None:
@@ -199,14 +205,16 @@ def dispatch_b2c_payment(
 
 
 def send_due(session: Session, rail: PaymentsProvider | Rails, now: datetime | None = None) -> None:
-    """Run every due STK Push and B2C job against `rail`. For tests and the demo seeder."""
+    """Run every due STK Push, B2C, and tip payout job against `rail`. For tests and seeder."""
     from xmoney.outbox.worker import drain
+    from xmoney.payouts.jobs import TIP_PAYOUT, dispatch_tip_payout
 
     drain(
         session,
         {
             STK_PUSH: lambda claim: dispatch_stk_push(session, rail, claim, now),
             B2C_PAYMENT: lambda claim: dispatch_b2c_payment(session, rail, claim, now),
+            TIP_PAYOUT: lambda claim: dispatch_tip_payout(session, rail, claim, now),
         },
         now=now,
     )
