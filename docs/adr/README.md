@@ -26,7 +26,10 @@ Each ADR records one decision: the context, what we chose, and what it costs. AD
 | [020](020-recon-suspense-glue.md) | Closed suspense quiets the recon subject | Accepted |
 | [021](021-mock-settlement-file.md) | Mock settlement file; Transaction Status looks up a receipt | Accepted |
 | [022](022-lambda-idle-demo.md) | Idle demo: Lambda and a stopped database, no load balancer | Accepted |
+| [023](023-creator-tips.md) | Creator tips (Tuza): orchestration over P2P transfers and STK top-ups | Accepted |
 | [024](024-confirm-failure-with-stk-query.md) | Confirm an STK failure with STK Query before failing a top-up | Accepted |
 | [025](025-append-only-staff-audit-log.md) | Append-only staff audit log enforced in Postgres | Accepted |
+| [026](026-automatic-creator-payout.md) | Automatic creator payout per settled tip (instant and batch) | Accepted |
+| [026](026-automatic-creator-payout.md) | Automatic creator payout per settled tip | Accepted |
 
 New ADRs copy [template.md](template.md) and take the next number.

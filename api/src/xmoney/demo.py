@@ -51,6 +51,7 @@ from xmoney.payments.provider import (
     StkQueryResult,
 )
 from xmoney.payments.topups import handle_stk_callback, start_topup
+from xmoney.payouts import models as payouts_models  # noqa: F401
 from xmoney.ratelimit import models as ratelimit_models  # noqa: F401
 from xmoney.recon import models as recon_models  # noqa: F401
 from xmoney.reversals import models as reversals_models  # noqa: F401

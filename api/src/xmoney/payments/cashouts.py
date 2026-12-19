@@ -430,11 +430,16 @@ def _release(session: Session, cashout: Cashout, now: datetime, *, result_code: 
     transition(cashout, CashoutStatus.FAILED, now)
 
 
+def cashout_cap_cents() -> int:
+    """Maximum single B2C cash-out in cents (M-PESA KES 250,000 or configured cap)."""
+    return min(250_000 * 100, get_settings().topup_max_cents)
+
+
 def _require_cashout_amount(value: object) -> int:
     amount = require_cents(value)
     if amount % 100 != 0:
         raise InvalidAmount("M-PESA cash-outs must be a whole number of shillings")
-    cap = min(250_000 * 100, get_settings().topup_max_cents)
+    cap = cashout_cap_cents()
     if amount > cap:
         raise InvalidAmount(f"a cash-out cannot exceed KES {cap // 100:,}")
     return amount

@@ -1,6 +1,6 @@
 .PHONY: setup setup-api setup-web up demo down migrate migrate-check test test-api test-web \
 	run run-web lint lint-api lint-web fmt pre-commit smoke-topup resolve-topups outbox-worker \
-	openapi e2e screenshots demo-seed demo-reset recon suspense reversal chaos \
+	openapi e2e screenshots demo-seed demo-reset recon suspense reversal tip-payouts chaos \
 	tf-check aws-bootstrap aws-foundation aws-plan aws-up aws-sleep aws-wake aws-down aws-run-job
 
 # API commands run inside api/ with its own virtualenv. Web commands run inside web/.
@@ -124,6 +124,10 @@ reversal:
 # Run the outbox worker (retries, backoff, dead-letter queue). Ctrl-C stops it after the current job.
 outbox-worker:
 	$(API) DATABASE_URL=$(DEV_DATABASE_URL) $(VENV)/xmoney-outbox-worker
+
+# Group queued batch tip payouts and enqueue outbox jobs.
+tip-payouts:
+	$(API) DATABASE_URL=$(DEV_DATABASE_URL) $(VENV)/xmoney-tip-payouts sweep
 
 lint: lint-api lint-web
 

@@ -25,8 +25,10 @@ from xmoney.identity.validators import normalize_phone
 from xmoney.ledger.models import LedgerAccount
 from xmoney.ledger.money import require_cents, require_idempotency_key
 from xmoney.payments.deps import Rails
-from xmoney.payments.models import Topup, TopupStatus
+from xmoney.payments.models import Cashout, Topup, TopupStatus
 from xmoney.payments.topups import resolve_topup, start_topup
+from xmoney.payouts.models import TipPayout
+from xmoney.payouts.service import effective_status, enqueue_tip_payout_in_txn
 from xmoney.tips.feed import get_post
 from xmoney.tips.models import Tip, TipSource, TipStatus
 from xmoney.transfers.fees import quote_p2p
@@ -62,6 +64,7 @@ class EarningLine:
     post_id: str
     amount_cents: int
     confirmed_at: datetime
+    payout_status: str | None = None
 
 
 @dataclass(frozen=True)
@@ -303,6 +306,8 @@ def _confirm_tip(
             locked.failure_reason = None
             locked.confirmed_at = ts
             locked.updated_at = ts
+            session.flush()
+            enqueue_tip_payout_in_txn(session, locked, now=ts)
     session.refresh(locked)
     return locked
 
@@ -431,8 +436,18 @@ def creator_earnings(
     count = int(total_row[1])
 
     rows = session.execute(
-        select(Tip.id, User.handle, Tip.post_id, Tip.amount_cents, Tip.confirmed_at)
+        select(
+            Tip.id,
+            User.handle,
+            Tip.post_id,
+            Tip.amount_cents,
+            Tip.confirmed_at,
+            TipPayout,
+            Cashout,
+        )
         .join(User, User.id == Tip.fan_user_id)
+        .outerjoin(TipPayout, TipPayout.tip_id == Tip.id)
+        .outerjoin(Cashout, Cashout.id == TipPayout.cashout_id)
         .where(
             Tip.creator_user_id == creator_user_id,
             Tip.status == TipStatus.CONFIRMED.value,
@@ -448,6 +463,7 @@ def creator_earnings(
             post_id=row[2],
             amount_cents=row[3],
             confirmed_at=row[4],
+            payout_status=effective_status(row[5], row[6]),
         )
         for row in rows
         if row[4] is not None

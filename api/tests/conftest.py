@@ -79,7 +79,9 @@ def clean_tables(engine: Engine) -> Iterator[None]:
                     "TRUNCATE TABLE postings, journal_entries, ledger_accounts, users, "
                     "sandbox_inbox, rate_limit_hits, outbox_jobs, fee_schedules, "
                     "recon_breaks, recon_runs, suspense_items, reversals, "
-                    "staff_audit_events, staff_sessions, staff_users "
+                    "staff_audit_events, staff_sessions, staff_users, "
+                    "tip_payouts, creator_payout_settings, tips, transfers, "
+                    "topups, cashouts, stk_callbacks, b2c_callbacks "
                     "RESTART IDENTITY CASCADE"
                 )
             )
