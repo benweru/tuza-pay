@@ -24,6 +24,7 @@ from xmoney.inbox.routes import router as inbox_router
 from xmoney.ledger.routes import router as ledger_router
 from xmoney.payments.daraja_mock import DarajaMockState, build_daraja_router
 from xmoney.payments.routes import router as payments_router
+from xmoney.payouts.routes import router as payouts_router
 from xmoney.ratelimit.deps import limit_by_ip
 from xmoney.ratelimit.service import EVERY_REQUEST
 from xmoney.tips.routes import router as tips_router
@@ -146,6 +147,7 @@ def create_app() -> FastAPI:
         console_router,
         inbox_router,
         payments_router,
+        payouts_router,
         transfers_router,
         tips_router,
         history_router,

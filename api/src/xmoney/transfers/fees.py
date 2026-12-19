@@ -102,6 +102,9 @@ def ensure_default_p2p_schedule(session: Session) -> None:
             product=PRODUCT_P2P,
             free_count_per_calendar_month=0,
             bands=list(DEFAULT_P2P_BANDS),
+            # Anchor in the past so Postgres `now()` on the row cannot be ahead of
+            # Python `datetime.now(UTC)` when tests compare effective_from.
+            effective_from=datetime(2020, 1, 1, tzinfo=UTC),
         )
     )
 

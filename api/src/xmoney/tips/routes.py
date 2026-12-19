@@ -103,6 +103,7 @@ class EarningLineOut(BaseModel):
     post_id: str
     amount_cents: int
     confirmed_at: datetime
+    payout_status: str | None = None
 
     @classmethod
     def of(cls, line: EarningLine) -> EarningLineOut:
@@ -112,6 +113,7 @@ class EarningLineOut(BaseModel):
             post_id=line.post_id,
             amount_cents=line.amount_cents,
             confirmed_at=line.confirmed_at,
+            payout_status=line.payout_status,
         )
 
 

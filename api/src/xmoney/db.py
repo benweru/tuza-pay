@@ -28,10 +28,12 @@ def import_mapped_tables() -> None:
     from xmoney.ledger import models as ledger_models  # noqa: F401
     from xmoney.outbox import models as outbox_models  # noqa: F401
     from xmoney.payments import models as payments_models  # noqa: F401
+    from xmoney.payouts import models as payouts_models  # noqa: F401
     from xmoney.ratelimit import models as ratelimit_models  # noqa: F401
     from xmoney.recon import models as recon_models  # noqa: F401
     from xmoney.reversals import models as reversals_models  # noqa: F401
     from xmoney.suspense import models as suspense_models  # noqa: F401
+    from xmoney.tips import models as tips_models  # noqa: F401
     from xmoney.transfers import models as transfers_models  # noqa: F401
 
 

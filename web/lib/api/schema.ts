@@ -638,6 +638,30 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/creator/payout-settings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Read Payout Settings
+     * @description Read the signed-in creator's automatic tip payout preference.
+     */
+    get: operations["read_payout_settings_v1_creator_payout_settings_get"];
+    /**
+     * Write Payout Settings
+     * @description Update the signed-in creator's automatic tip payout mode and optional M-PESA phone.
+     */
+    put: operations["write_payout_settings_v1_creator_payout_settings_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/feed": {
     parameters: {
       query?: never;
@@ -1410,6 +1434,8 @@ export interface components {
       confirmed_at: string;
       /** Fan Handle */
       fan_handle: string;
+      /** Payout Status */
+      payout_status?: string | null;
       /** Post Id */
       post_id: string;
       /**
@@ -1539,6 +1565,36 @@ export interface components {
      * @enum {string}
      */
     Outcome: "success" | "cancelled" | "timeout" | "insufficient_funds";
+    /** PayoutSettingsIn */
+    PayoutSettingsIn: {
+      /**
+       * Mode
+       * @example instant
+       * @enum {string}
+       */
+      mode: "manual" | "instant" | "batch";
+      /**
+       * Phone
+       * @example +254711444000
+       */
+      phone?: string | null;
+    };
+    /** PayoutSettingsOut */
+    PayoutSettingsOut: {
+      /** Auto Since */
+      auto_since: string | null;
+      /** Effective Phone E164 */
+      effective_phone_e164: string;
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "manual" | "instant" | "batch";
+      /** Phone E164 */
+      phone_e164: string | null;
+      /** Updated At */
+      updated_at: string | null;
+    };
     /** PostEntryIn */
     PostEntryIn: {
       /**
@@ -3030,6 +3086,59 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["EarningsOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  read_payout_settings_v1_creator_payout_settings_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PayoutSettingsOut"];
+        };
+      };
+    };
+  };
+  write_payout_settings_v1_creator_payout_settings_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PayoutSettingsIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PayoutSettingsOut"];
         };
       };
       /** @description Validation Error */

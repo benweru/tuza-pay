@@ -39,6 +39,7 @@ export const keys = {
   feed: ["feed"] as const,
   tip: (id: string) => ["tip", id] as const,
   earnings: ["earnings"] as const,
+  payoutSettings: ["payout-settings"] as const,
   rails: ["rails"] as const,
   inbox: (phone: string) => ["inbox", phone] as const,
   staffMe: ["staff-me"] as const,
@@ -605,6 +606,25 @@ export function useEarnings() {
   });
 }
 
+export function usePayoutSettings() {
+  return useQuery({
+    queryKey: keys.payoutSettings,
+    queryFn: () => unwrap(api.GET("/v1/creator/payout-settings")),
+  });
+}
+
+export function useUpdatePayoutSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { mode: "manual" | "instant" | "batch"; phone?: string | null }) =>
+      unwrap(api.PUT("/v1/creator/payout-settings", { body })),
+    onSuccess: (updated) => {
+      queryClient.setQueryData(keys.payoutSettings, updated);
+      void queryClient.invalidateQueries({ queryKey: keys.earnings });
+    },
+  });
+}
+
 export { newIdempotencyKey };
 
 function refreshWallet(queryClient: QueryClient) {
@@ -616,4 +636,5 @@ function resetWallet(queryClient: QueryClient) {
   queryClient.removeQueries({ queryKey: keys.balance });
   queryClient.removeQueries({ queryKey: keys.history });
   queryClient.removeQueries({ queryKey: keys.earnings });
+  queryClient.removeQueries({ queryKey: keys.payoutSettings });
 }
