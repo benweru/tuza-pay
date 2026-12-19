@@ -46,6 +46,7 @@ xmoney-demo = "xmoney.demo:main"
 xmoney-recon = "xmoney.recon.job:main"
 xmoney-suspense = "xmoney.suspense.cli:main"
 xmoney-reversal = "xmoney.reversals.cli:main"
+xmoney-tip-payouts = "xmoney.payouts.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
