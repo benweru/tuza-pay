@@ -157,16 +157,18 @@ def test_blank_sandbox_keys_do_not_block_the_mock(monkeypatch: pytest.MonkeyPatc
     assert Settings().payment_rails == ["mock"]
 
 
-def test_a_public_demo_must_restrict_the_sandbox_rail(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_public_demo_may_leave_the_sandbox_allowlist_empty(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     for name, value in SANDBOX_KEYS.items():
         monkeypatch.setenv(name, value)
     monkeypatch.setenv("PAYMENT_RAILS", '["mock", "sandbox"]')
     monkeypatch.setenv("PUBLIC_BASE_URL", "https://d111111abcdef8.cloudfront.net/api")
     monkeypatch.setenv("CONSOLE_MONEY_MOVING_ENABLED", "false")
-    with pytest.raises(ValidationError, match="DARAJA_SANDBOX_ALLOWED_PHONES"):
-        Settings()
-    monkeypatch.setenv("DARAJA_SANDBOX_ALLOWED_PHONES", '["+254708374149"]')
-    assert Settings().payment_rails == ["mock", "sandbox"]
+    monkeypatch.setenv("DARAJA_SANDBOX_ALLOWED_PHONES", "[]")
+    settings = Settings()
+    assert settings.payment_rails == ["mock", "sandbox"]
+    assert settings.daraja_sandbox_allowed_phones == []
 
 
 def test_allowed_phones_must_be_e164(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -230,6 +232,19 @@ def test_allowed_phones_are_normalized(configure) -> None:
         assert rails.for_new_topup(None, "+254708374149").name == "sandbox"
         with pytest.raises(RailUnavailable):
             rails.for_new_topup("sandbox", "+254712345678")
+    finally:
+        rails.close()
+
+
+def test_an_empty_allowlist_lets_the_sandbox_prompt_any_phone(configure) -> None:
+    configure(
+        PAYMENT_RAILS='["mock", "sandbox"]',
+        DARAJA_SANDBOX_ALLOWED_PHONES="[]",
+        **SANDBOX_KEYS,
+    )
+    rails = build_rails()
+    try:
+        assert rails.for_new_topup("sandbox", "+254712345678").name == "sandbox"
     finally:
         rails.close()
 

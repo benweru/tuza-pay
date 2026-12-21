@@ -50,7 +50,13 @@ Expect: prompt “succeeds”, top-up `succeeded`, balance up by the amount, rec
 
 ### Cancel check
 
-Same flow with a phone ending `032`. Expect `failed`, result 1032, **no** wallet credit.
+Use a different handle from the success run. Reusing `@smoketest` with another phone fails at sign-in before any top-up.
+
+```bash
+make smoke-topup PHONE=+254712345032 HANDLE=canceltest
+```
+
+Expect `failed`, result 1032, **no** wallet credit.
 
 ## Sandbox path (real prompt; sandbox host only)
 
@@ -66,9 +72,9 @@ make smoke-topup PHONE=+2547XXXXXXXX RAIL=sandbox HANDLE=sandboxtest
 > Keep the amount at KES 1. The worker retries timeouts and 5xx answers, so one top-up can prompt twice. If the handset is prompted again, stop `make outbox-worker`.
 > Rollback: set `PAYMENT_RAILS=["mock"]` and restart both `make run` and `make outbox-worker`.
 
-Or wallet UI: **Mock / Daraja sandbox** switch. Phone must be on `DARAJA_SANDBOX_ALLOWED_PHONES`. Use a Safaricom line you control (`+2547…` or `+2541…`). Portal test numbers are listed on [developer.safaricom.co.ke](https://developer.safaricom.co.ke) docs if you do not use your own SIM.
+Or wallet UI: **Mock / Daraja sandbox** switch. With an empty `DARAJA_SANDBOX_ALLOWED_PHONES`, any Safaricom number can be prompted. A non-empty list restricts the rail. Use a line you control (`+2547…` or `+2541…`). A sandbox prompt still asks for a real M-PESA PIN.
 
-On the handset: M-PESA STK, PIN, then a sandbox confirmation (not live money).
+On the handset: M-PESA STK, PIN, then a sandbox confirmation (not live money). Stop the tunnel when the test is done. Rolling back to the mock rail does not close it.
 
 - With a public https callback: callback usually arrives in seconds; receipt may be set; credit still waits for STK Query.
 
@@ -82,7 +88,7 @@ On the handset: M-PESA STK, PIN, then a sandbox confirmation (not live money).
 ## Success-path checklist
 
 - [ ] API (`make run`) and worker (`make outbox-worker`) up, or demo URL; signed in
-- [ ] Mock: phone ends `000`; or sandbox: allowlisted Safaricom phone, KES 1, rail `sandbox`
+- [ ] Mock: phone ends `000`; or sandbox: a Safaricom phone, KES 1, rail `sandbox`
 - [ ] `POST /v1/topups` with `Idempotency-Key` → `initiated`, then `pending` once the worker runs
 - [ ] Approve (mock auto / real PIN on sandbox)
 - [ ] Poll until `succeeded` (query, not callback alone)

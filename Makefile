@@ -51,7 +51,6 @@ migrate-check:
 test: test-api test-web
 
 test-api:
-	$(API) DATABASE_URL=$(TEST_DATABASE_URL) $(VENV)/alembic upgrade head
 	$(API) TEST_DATABASE_URL=$(TEST_DATABASE_URL) $(VENV)/pytest
 
 test-web:

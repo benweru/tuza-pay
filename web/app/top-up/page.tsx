@@ -224,7 +224,7 @@ function RailPicker({
         {value === "mock"
           ? "The built-in Daraja mock answers instantly. Outcomes follow the phone's last digits."
           : selected?.restricted
-            ? "Safaricom's sandbox. Limited to the demo owner's test phones, so most visitors should use the mock."
+            ? "Safaricom's sandbox. Limited to the configured test phones, so most visitors should use the mock."
             : "Safaricom's sandbox sends a real STK prompt to the handset. No money moves."}
       </p>
     </fieldset>

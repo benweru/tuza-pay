@@ -55,13 +55,14 @@ DARAJA_CONSUMER_KEY=<consumer key>
 DARAJA_CONSUMER_SECRET=<consumer secret>
 DARAJA_SHORTCODE=174379
 DARAJA_PASSKEY=<passkey>
-DARAJA_SANDBOX_ALLOWED_PHONES=["+2547XXXXXXXX"]
+# Empty: any Safaricom number may be prompted. A non-empty list restricts the rail.
+DARAJA_SANDBOX_ALLOWED_PHONES=[]
 PUBLIC_BASE_URL=https://<your-tunnel-host>
 STK_CALLBACK_TOKEN=<python3 -c "import secrets; print(secrets.token_hex(16))">
 CONSOLE_MONEY_MOVING_ENABLED=false
 ```
 
-An https `PUBLIC_BASE_URL` makes `DARAJA_SANDBOX_ALLOWED_PHONES` required and requires `CONSOLE_MONEY_MOVING_ENABLED=false`, or startup refuses.
+An https `PUBLIC_BASE_URL` requires `CONSOLE_MONEY_MOVING_ENABLED=false`, or startup refuses. An empty allowlist lets any visitor prompt any Safaricom handset. A sandbox prompt still asks for a real M-PESA PIN.
 
 > Keep `mock` first in `PAYMENT_RAILS`. Tip payouts use the first rail, and a sandbox cash-out fails because B2C still uses the placeholder initiator and security credential.
 > Keep the amount at KES 1. The worker retries timeouts and 5xx answers, so one top-up can prompt twice. If the handset is prompted again, stop `make outbox-worker`.
@@ -96,7 +97,7 @@ Also set `sandbox_allowed_phones` in app tfvars when you enable the rail (real E
 
 - `SANDBOX_MODE` must stay true; the process will not start otherwise.
 - `DARAJA_BASE_URL` must be exactly `https://sandbox.safaricom.co.ke`.
-- Sandbox STK is limited to `DARAJA_SANDBOX_ALLOWED_PHONES` on a public https demo.
+- An empty `DARAJA_SANDBOX_ALLOWED_PHONES` lets the sandbox rail prompt any Safaricom number. A non-empty list restricts it.
 - Keep amounts at **KES 1** against the real sandbox.
 - A success callback is **logged only**. Credit happens after **STK Query** confirms `CheckoutRequestID`.
 
@@ -106,7 +107,7 @@ Also set `sandbox_allowed_phones` in app tfvars when you enable the rail (real E
 | --- | --- |
 | `Refusing to start: refusing Safaricom host` | `DARAJA_BASE_URL` is not the sandbox host |
 | `the sandbox rail needs DARAJA_CONSUMER_KEY…` | placeholders or blank values still in `.env` while `PAYMENT_RAILS` includes `sandbox` |
-| `rail_unavailable` | sandbox rail not offered, or phone not on the allowlist |
+| `rail_unavailable` | sandbox rail not offered, or the allowlist is set and this phone is not on it |
 | Invalid Access Token / OAuth 400 | wrong consumer key/secret, or app missing M-Pesa Express |
 | Wrong credentials | shortcode and passkey do not match |
 | Invalid CallBackURL | `PUBLIC_BASE_URL` is not public https; start the tunnel, update `PUBLIC_BASE_URL`, restart both processes |

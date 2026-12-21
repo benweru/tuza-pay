@@ -45,8 +45,8 @@ class Settings(BaseSettings):
     daraja_shortcode: str = "174379"
     daraja_passkey: str = "sandbox-passkey"
     daraja_base_url: str = "https://sandbox.safaricom.co.ke"
-    # Daraja sandbox STK prompts reach real handsets, so a public demo limits the
-    # sandbox rail to the owner's test phones. Empty means any phone (local only).
+    # Daraja sandbox STK prompts reach real handsets. Empty means any Safaricom
+    # number may be prompted; a non-empty list restricts the rail.
     daraja_sandbox_allowed_phones: list[str] = []
 
     # Where Daraja sends STK callbacks. The real sandbox needs a public https URL.
@@ -141,11 +141,6 @@ class Settings(BaseSettings):
                 raise ValueError(
                     "Refusing to start: the sandbox rail needs DARAJA_CONSUMER_KEY, "
                     "DARAJA_CONSUMER_SECRET, and DARAJA_PASSKEY from the Daraja portal."
-                )
-            if self.is_public and not self.daraja_sandbox_allowed_phones:
-                raise ValueError(
-                    "Refusing to start: a public demo with the sandbox rail must set "
-                    "DARAJA_SANDBOX_ALLOWED_PHONES, or any visitor could prompt any handset."
                 )
         if self.db_host is not None and not (self.db_username and self.db_password):
             raise ValueError("DB_HOST is set, so DB_USERNAME and DB_PASSWORD must be too")
