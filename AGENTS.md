@@ -73,6 +73,6 @@ make pre-commit
 
 - **Playbooks (source of truth):** `docs/agents/planner.md`, `plan-reviewer.md`, `builder.md`, `code-reviewer.md`. Edit roles only here.
 - **Shims:** `.grok/agents/` (Grok Build CLI), `.cursor/agents/` (Grok Build desktop), `.github/agents/*.agent.md` (GitHub Copilot).
-  Models: plan `claude-opus-5-5-medium`, plan review `grok-4.7-medium-fast`, build `gemini-4-neon-medium` (`composer-2.5` for routine parts), code review `composer-2.5`.
+  Models: plan `claude-opus-5-6-medium`, plan review `grok-4.7-medium-fast`, build `gemini-4-neon-medium` (`composer-2.5` for routine parts), code review `gpt-6.2-sol-medium`.
 - **Grok Build CLI:** `/tuza-feature <task>` (`.grok/workflows/tuza-feature.js`) runs the four stages; it stops if the plan review is not approved.
 - **Handoff:** `/handoff` (`.cursor/commands/handoff.md`, `.github/prompts/handoff.prompt.md`) updates `docs/STATUS.md`.
