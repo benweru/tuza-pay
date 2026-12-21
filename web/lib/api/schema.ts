@@ -1645,7 +1645,7 @@ export interface components {
       name: string;
       /**
        * Restricted
-       * @description Only the demo owner's test phones can use it.
+       * @description True when a phone allowlist limits which handsets this rail may prompt.
        */
       restricted: boolean;
     };

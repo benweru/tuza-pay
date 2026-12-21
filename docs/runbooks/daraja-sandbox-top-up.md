@@ -21,8 +21,8 @@ DARAJA_CONSUMER_KEY=<consumer key>
 DARAJA_CONSUMER_SECRET=<consumer secret>
 DARAJA_SHORTCODE=174379
 DARAJA_PASSKEY=<passkey from the portal>
-# Required: with an https PUBLIC_BASE_URL the API refuses to start if this is empty.
-DARAJA_SANDBOX_ALLOWED_PHONES=["+2547XXXXXXXX"]
+# Empty: any Safaricom number may be prompted. A non-empty list restricts the rail.
+DARAJA_SANDBOX_ALLOWED_PHONES=[]
 
 # The tunnel's https URL. Daraja will post to
 # $PUBLIC_BASE_URL/v1/payments/stk/callback/$STK_CALLBACK_TOKEN
@@ -72,13 +72,13 @@ The callback usually lands in seconds; if it is lost, STK Query still decides th
 | --- | --- |
 | `Refusing to start: refusing Safaricom host` | `DARAJA_BASE_URL` is not exactly `https://sandbox.safaricom.co.ke`. |
 | `Refusing to start: the sandbox rail needs DARAJA_CONSUMER_KEY…` | `PAYMENT_RAILS` includes `sandbox` but a key is still the `.env.example` placeholder or blank. |
-| top-up refused with `rail_unavailable` | `PAYMENT_RAILS` does not include `sandbox`, or the phone is not in `DARAJA_SANDBOX_ALLOWED_PHONES`. |
+| top-up refused with `rail_unavailable` | `PAYMENT_RAILS` does not include `sandbox`, or the allowlist is set and this phone is not on it. |
 | top-up `failed` with "Invalid Access Token" or a 400 from OAuth | wrong consumer key or secret, or the app lacks the M-Pesa Express product |
 | top-up `failed` with "Wrong credentials" | shortcode and passkey do not match |
 | top-up `failed` with "Invalid CallBackURL" | `PUBLIC_BASE_URL` is not a public URL. Use the tunnel's https URL. |
 | stays `initiated` | `make outbox-worker` is not running. |
-| no prompt on the phone | the phone is not E.164 Safaricom (`+2547…` or `+2541…`), or the line is busy. Retry after a minute. |
+| no prompt on the phone | the phone is not E.164 Safaricom (`+2547…` or `+2541…`), or the line is busy. Check the original top-up. Do not start another while it is `initiated` or `pending`. |
 | stays `pending`, then `expired` | the prompt was ignored, or STK Query is rate limited. A late callback still credits the wallet. |
 | result code `1032` / `1037` / `1` | cancelled on the phone / phone unreachable / insufficient funds |
 
-Afterwards, `GET /v1/me/balance` (signed in) shows the credit, and `stk_callbacks` holds the raw callback. Record the date and the checkout id in the PR or release notes as evidence. Never record the credentials.
+Afterwards, `GET /v1/me/balance` (signed in) shows the credit, and `stk_callbacks` holds the raw callback. Record the date and the checkout id in the PR or release notes as evidence. Never record the credentials. Stop the tunnel when the test is done. Setting `PAYMENT_RAILS=["mock"]` does not close it, and it still exposes the local API.
