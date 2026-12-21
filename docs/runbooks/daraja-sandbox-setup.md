@@ -1,4 +1,4 @@
-# Daraja sandbox credentials (xMoney Kenya)
+# Daraja sandbox credentials (Tuza)
 
 How to get Safaricom **sandbox** keys and where they go in this repo. The deployed demo stays on the **mock** rail until `enable_sandbox_rail` is true in app Terraform vars. Do not turn that on from this doc.
 
@@ -11,7 +11,7 @@ Never put consumer keys, secrets, or passkeys in git, chat, tickets, or screensh
 - Account at [developer.safaricom.co.ke](https://developer.safaricom.co.ke)
 - An app with the **M-Pesa Express (Lipa Na M-Pesa Online)** sandbox product
 - AWS CLI profile `xmoney`, region `eu-west-1` (only if you write Secrets Manager)
-- Optional: a public **https** URL for callbacks (tunnel locally, CloudFront on AWS)
+- Required: a public **https** URL for callbacks (tunnel locally, CloudFront on AWS)
 
 ## 1. Register and copy four values
 
@@ -38,7 +38,7 @@ Daraja posts results to:
 - Must be **public https**. `http://localhost` is not a valid CallBackURL.
 - Locally: a tunnel (`cloudflared tunnel --url http://localhost:8000` or `ngrok http 8000`), then set `PUBLIC_BASE_URL` to that https origin.
 - On AWS: CloudFront `PUBLIC_BASE_URL` is already public https.
-- If you have no public URL, omit / unset the tunnel and rely on **STK Query**. The wallet is still only credited after query confirms, not from the callback alone.
+- Credit comes only after **STK Query** confirms, not from the callback alone.
 
 Register that same https callback in the Daraja app if the portal asks for one. Do not invent extra portal screens; the four keys plus this URL are what the API needs.
 
@@ -46,7 +46,7 @@ Register that same https callback in the Daraja app if the portal asks for one. 
 
 ### Laptop (`api/.env`)
 
-`api/.env` is gitignored. Copy from `api/.env.example` if needed. Real values replace the placeholders (`sandbox`, `sandbox-passkey`). Those placeholders are refused when `"sandbox"` is in `PAYMENT_RAILS`.
+`api/.env` is gitignored. Copy from `api/.env.example` if needed, and edit the existing lines rather than appending duplicates. Real values replace the placeholders (`sandbox`, `sandbox-passkey`). Those placeholders are refused when `"sandbox"` is in `PAYMENT_RAILS`.
 
 ```bash
 PAYMENT_RAILS=["mock","sandbox"]
@@ -58,7 +58,14 @@ DARAJA_PASSKEY=<passkey>
 DARAJA_SANDBOX_ALLOWED_PHONES=["+2547XXXXXXXX"]
 PUBLIC_BASE_URL=https://<your-tunnel-host>
 STK_CALLBACK_TOKEN=<python3 -c "import secrets; print(secrets.token_hex(16))">
+CONSOLE_MONEY_MOVING_ENABLED=false
 ```
+
+An https `PUBLIC_BASE_URL` makes `DARAJA_SANDBOX_ALLOWED_PHONES` required and requires `CONSOLE_MONEY_MOVING_ENABLED=false`, or startup refuses.
+
+> Keep `mock` first in `PAYMENT_RAILS`. Tip payouts use the first rail, and a sandbox cash-out fails because B2C still uses the placeholder initiator and security credential.
+> Keep the amount at KES 1. The worker retries timeouts and 5xx answers, so one top-up can prompt twice. If the handset is prompted again, stop `make outbox-worker`.
+> Rollback: set `PAYMENT_RAILS=["mock"]` and restart both `make run` and `make outbox-worker`.
 
 Check: `git status --short api/.env` prints nothing.
 
@@ -98,11 +105,11 @@ Also set `sandbox_allowed_phones` in app tfvars when you enable the rail (real E
 | Symptom | Likely cause |
 | --- | --- |
 | `Refusing to start: refusing Safaricom host` | `DARAJA_BASE_URL` is not the sandbox host |
-| `the sandbox rail needs DARAJA_CONSUMER_KEY…` | placeholders still in `.env` while `PAYMENT_RAILS` includes `sandbox` |
+| `the sandbox rail needs DARAJA_CONSUMER_KEY…` | placeholders or blank values still in `.env` while `PAYMENT_RAILS` includes `sandbox` |
 | `rail_unavailable` | sandbox rail not offered, or phone not on the allowlist |
 | Invalid Access Token / OAuth 400 | wrong consumer key/secret, or app missing M-Pesa Express |
 | Wrong credentials | shortcode and passkey do not match |
-| Invalid CallBackURL | `PUBLIC_BASE_URL` is not public https — tunnel it, or rely on STK Query |
+| Invalid CallBackURL | `PUBLIC_BASE_URL` is not public https; start the tunnel, update `PUBLIC_BASE_URL`, restart both processes |
 | No prompt | phone not `+2547…` / `+2541…`, or line busy |
 | Pending then expired | prompt ignored, or query rate-limited; a late callback can still credit after query |
 

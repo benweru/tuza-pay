@@ -137,7 +137,7 @@ class Settings(BaseSettings):
                 (self.daraja_consumer_secret, "sandbox"),
                 (self.daraja_passkey, "sandbox-passkey"),
             )
-            if any(value == placeholder for value, placeholder in placeholders):
+            if any(value.strip() in ("", placeholder) for value, placeholder in placeholders):
                 raise ValueError(
                     "Refusing to start: the sandbox rail needs DARAJA_CONSUMER_KEY, "
                     "DARAJA_CONSUMER_SECRET, and DARAJA_PASSKEY from the Daraja portal."

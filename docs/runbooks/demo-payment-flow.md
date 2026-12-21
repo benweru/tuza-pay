@@ -1,13 +1,13 @@
 # First e2e demo payment (this backend)
 
-One STK top-up from the xMoney API/wallet, through the **mock** (default) or the **Daraja sandbox** rail. Credit happens only after **STK Query** confirms. A success callback is recorded; it does not mint money by itself.
+One STK top-up from the Tuza API/wallet, through the **mock** (default) or the **Daraja sandbox** rail. Credit happens only after **STK Query** confirms. A success callback is recorded; it does not mint money by itself.
 
 No secrets in this file.
 
 ## What happens
 
 1. Signed-in user: `POST /v1/topups` with `Idempotency-Key` and `amount_cents` (whole shillings, so a multiple of 100). Optional `"rail": "mock"` or `"sandbox"`. Optional `phone` if not using the account phone.
-2. API sends Lipa Na M-Pesa Online (STK Push) on that rail. Response is `pending` with a `CheckoutRequestID`.
+2. `POST /v1/topups` returns `initiated` with no `CheckoutRequestID`. `make outbox-worker` sends Lipa Na M-Pesa Online (STK Push) on that rail and moves the top-up to `pending`.
 3. Phone shows an M-PESA PIN prompt (mock: simulated; sandbox: real Safaricom prompt).
 4. Daraja may POST to `/v1/payments/stk/callback/{token}`. That is logged (`recorded`). Wallet **not** credited yet.
 5. API calls **STK Query** for that `CheckoutRequestID` (right after a success callback, on `GET /v1/topups/{id}` after ~60s, and on the resolve-topups sweep).
@@ -33,11 +33,16 @@ Receipts look like `SBOX…` so they are not live M-PESA.
 
 ### Quick success
 
+Run `make run`, `make outbox-worker`, and `make smoke-topup` in separate terminals:
+
 ```bash
-make up && make migrate && make run
-# other terminal: make run-web  — or use curl from README
-make smoke-topup PHONE=+254712345000
+make up && make migrate
+make run                                  # terminal 1
+make outbox-worker                        # terminal 2
+make smoke-topup PHONE=+254712345000      # terminal 3
 ```
+
+Both the mock and sandbox paths print `STK Push sent: None (initiated)` before `make outbox-worker` moves the top-up to `pending`.
 
 Register a user whose phone ends in `000` (README uses `+254712345678` for general sign-in; for a guaranteed mock success use `…000`). Sign in (PIN, then sandbox inbox OTP). Top up, e.g. `{"amount_cents":50000}` (KES 500). Under the mock, STK Query is instant.
 
@@ -51,16 +56,21 @@ Same flow with a phone ending `032`. Expect `failed`, result 1032, **no** wallet
 
 Only after keys are in `api/.env` (laptop) or secret `xmoney-demo/daraja-sandbox` **and** `enable_sandbox_rail` (AWS). See [daraja-sandbox-setup.md](daraja-sandbox-setup.md). Host is only `sandbox.safaricom.co.ke`. Shortcode is usually `174379`. Keep amount **KES 1**.
 
+With `make run` and `make outbox-worker` running in separate terminals (and the tunnel URL in `api/.env`):
+
 ```bash
-make smoke-topup PHONE=+2547XXXXXXXX RAIL=sandbox
+make smoke-topup PHONE=+2547XXXXXXXX RAIL=sandbox HANDLE=sandboxtest
 ```
+
+> Keep `mock` first in `PAYMENT_RAILS`. Tip payouts use the first rail, and a sandbox cash-out fails because B2C still uses the placeholder initiator and security credential.
+> Keep the amount at KES 1. The worker retries timeouts and 5xx answers, so one top-up can prompt twice. If the handset is prompted again, stop `make outbox-worker`.
+> Rollback: set `PAYMENT_RAILS=["mock"]` and restart both `make run` and `make outbox-worker`.
 
 Or wallet UI: **Mock / Daraja sandbox** switch. Phone must be on `DARAJA_SANDBOX_ALLOWED_PHONES`. Use a Safaricom line you control (`+2547…` or `+2541…`). Portal test numbers are listed on [developer.safaricom.co.ke](https://developer.safaricom.co.ke) docs if you do not use your own SIM.
 
 On the handset: M-PESA STK, PIN, then a sandbox confirmation (not live money).
 
 - With a public https callback: callback usually arrives in seconds; receipt may be set; credit still waits for STK Query.
-- Without a tunnel: wait ~`STK_QUERY_AFTER_SECONDS` (60). Receipt may stay empty. Both count if status is `succeeded` and balance moved.
 
 ## Verify
 
@@ -71,9 +81,9 @@ On the handset: M-PESA STK, PIN, then a sandbox confirmation (not live money).
 
 ## Success-path checklist
 
-- [ ] API up (`make run` or demo URL); signed in
+- [ ] API (`make run`) and worker (`make outbox-worker`) up, or demo URL; signed in
 - [ ] Mock: phone ends `000`; or sandbox: allowlisted Safaricom phone, KES 1, rail `sandbox`
-- [ ] `POST /v1/topups` with `Idempotency-Key` → `pending`
+- [ ] `POST /v1/topups` with `Idempotency-Key` → `initiated`, then `pending` once the worker runs
 - [ ] Approve (mock auto / real PIN on sandbox)
 - [ ] Poll until `succeeded` (query, not callback alone)
 - [ ] Balance increased; mock receipt `SBOX…` if mock
