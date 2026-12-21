@@ -31,7 +31,9 @@ class TopupIn(BaseModel):
 class RailOut(BaseModel):
     name: str
     label: str
-    restricted: bool = Field(description="Only the demo owner's test phones can use it.")
+    restricted: bool = Field(
+        description="True when a phone allowlist limits which handsets this rail may prompt."
+    )
 
 
 class RailsOut(BaseModel):

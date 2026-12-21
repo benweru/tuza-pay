@@ -56,7 +56,7 @@ logger = logging.getLogger("xmoney.topups")
 MAX_TOPUP_CENTS = 250_000 * 100
 DEFINITIVE_FAILURE_CODES: frozenset[int] = frozenset({1, 1032, 1037, 2001})
 _UNIQUE_VIOLATION = "23505"
-_ACCOUNT_REFERENCE = "XMONEY"
+_ACCOUNT_REFERENCE = "TuzaPay"
 _DESCRIPTION = "Wallet topup"
 
 

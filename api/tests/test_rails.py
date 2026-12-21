@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
@@ -82,16 +83,92 @@ def test_the_sandbox_rail_needs_portal_keys(monkeypatch: pytest.MonkeyPatch) -> 
         Settings(_env_file=None)  # type: ignore[call-arg]
 
 
-def test_a_public_demo_must_restrict_the_sandbox_rail(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_developer_env_file_does_not_reach_the_suite(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / ".env").write_text(
+        'PAYMENT_RAILS=["mock","sandbox"]\n'
+        "DARAJA_CONSUMER_KEY=developer-key\n"
+        "DARAJA_CONSUMER_SECRET=developer-secret\n"
+        "DARAJA_PASSKEY=developer-passkey\n",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    settings = Settings()
+    assert settings.payment_rails == ["mock"]
+    assert settings.daraja_consumer_key == "sandbox"
+
+
+def test_the_runbook_env_block_starts_with_mock_first(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / ".env").write_text(
+        'PAYMENT_RAILS=["mock","sandbox"]\n'
+        "DARAJA_BASE_URL=https://sandbox.safaricom.co.ke\n"
+        "DARAJA_CONSUMER_KEY=portal-key\n"
+        "DARAJA_CONSUMER_SECRET=portal-secret\n"
+        "DARAJA_SHORTCODE=174379\n"
+        "DARAJA_PASSKEY=portal-passkey\n"
+        'DARAJA_SANDBOX_ALLOWED_PHONES=["+254708374149"]\n'
+        "PUBLIC_BASE_URL=https://example.trycloudflare.com\n"
+        "STK_CALLBACK_TOKEN=0123456789abcdef0123456789abcdef\n"
+        "CONSOLE_MONEY_MOVING_ENABLED=false\n",
+        encoding="utf-8",
+    )
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("PUBLIC_BASE_URL", raising=False)
+    monkeypatch.delenv("STK_CALLBACK_TOKEN", raising=False)
+    settings = Settings(_env_file=".env")  # type: ignore[call-arg]
+    assert settings.payment_rails == ["mock", "sandbox"]
+    assert settings.is_public is True
+    assert settings.daraja_sandbox_allowed_phones == ["+254708374149"]
+    assert settings.console_money_moving_enabled is False
+
+
+@pytest.mark.parametrize(
+    ("field", "bad_value"),
+    [
+        ("DARAJA_CONSUMER_KEY", ""),
+        ("DARAJA_CONSUMER_KEY", "   "),
+        ("DARAJA_CONSUMER_KEY", " sandbox "),
+        ("DARAJA_CONSUMER_SECRET", ""),
+        ("DARAJA_CONSUMER_SECRET", "   "),
+        ("DARAJA_CONSUMER_SECRET", " sandbox "),
+        ("DARAJA_PASSKEY", ""),
+        ("DARAJA_PASSKEY", "   "),
+        ("DARAJA_PASSKEY", " sandbox-passkey "),
+    ],
+)
+def test_sandbox_rail_refuses_blank_or_placeholder_credentials(
+    monkeypatch: pytest.MonkeyPatch, field: str, bad_value: str
+) -> None:
+    for name, value in SANDBOX_KEYS.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setenv(field, bad_value)
+    monkeypatch.setenv("PAYMENT_RAILS", '["mock", "sandbox"]')
+    with pytest.raises(ValidationError, match="needs DARAJA_CONSUMER_KEY"):
+        Settings()
+
+
+def test_blank_sandbox_keys_do_not_block_the_mock(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in SANDBOX_KEYS:
+        monkeypatch.setenv(name, "")
+    monkeypatch.setenv("PAYMENT_RAILS", '["mock"]')
+    assert Settings().payment_rails == ["mock"]
+
+
+def test_a_public_demo_may_leave_the_sandbox_allowlist_empty(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     for name, value in SANDBOX_KEYS.items():
         monkeypatch.setenv(name, value)
     monkeypatch.setenv("PAYMENT_RAILS", '["mock", "sandbox"]')
     monkeypatch.setenv("PUBLIC_BASE_URL", "https://d111111abcdef8.cloudfront.net/api")
     monkeypatch.setenv("CONSOLE_MONEY_MOVING_ENABLED", "false")
-    with pytest.raises(ValidationError, match="DARAJA_SANDBOX_ALLOWED_PHONES"):
-        Settings()
-    monkeypatch.setenv("DARAJA_SANDBOX_ALLOWED_PHONES", '["+254708374149"]')
-    assert Settings().payment_rails == ["mock", "sandbox"]
+    monkeypatch.setenv("DARAJA_SANDBOX_ALLOWED_PHONES", "[]")
+    settings = Settings()
+    assert settings.payment_rails == ["mock", "sandbox"]
+    assert settings.daraja_sandbox_allowed_phones == []
 
 
 def test_allowed_phones_must_be_e164(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -155,6 +232,19 @@ def test_allowed_phones_are_normalized(configure) -> None:
         assert rails.for_new_topup(None, "+254708374149").name == "sandbox"
         with pytest.raises(RailUnavailable):
             rails.for_new_topup("sandbox", "+254712345678")
+    finally:
+        rails.close()
+
+
+def test_an_empty_allowlist_lets_the_sandbox_prompt_any_phone(configure) -> None:
+    configure(
+        PAYMENT_RAILS='["mock", "sandbox"]',
+        DARAJA_SANDBOX_ALLOWED_PHONES="[]",
+        **SANDBOX_KEYS,
+    )
+    rails = build_rails()
+    try:
+        assert rails.for_new_topup("sandbox", "+254712345678").name == "sandbox"
     finally:
         rails.close()
 

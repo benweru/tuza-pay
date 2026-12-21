@@ -40,8 +40,13 @@ def pytest_configure(config: pytest.Config) -> None:
     os.environ["PUBLIC_BASE_URL"] = "http://127.0.0.1:9"
     # Hex only: a .env token with slashes would 404 the callback route.
     os.environ["STK_CALLBACK_TOKEN"] = "ab" * 16
-    from xmoney.config import get_settings
+    for name in list(os.environ):
+        upper = name.upper()
+        if upper == "PAYMENT_RAILS" or upper.startswith("DARAJA_"):
+            os.environ.pop(name, None)
+    from xmoney.config import Settings, get_settings
 
+    Settings.model_config["env_file"] = None
     get_settings.cache_clear()
 
 
