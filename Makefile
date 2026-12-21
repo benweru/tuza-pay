@@ -51,7 +51,6 @@ migrate-check:
 test: test-api test-web
 
 test-api:
-	$(API) DATABASE_URL=$(TEST_DATABASE_URL) $(VENV)/alembic upgrade head
 	$(API) TEST_DATABASE_URL=$(TEST_DATABASE_URL) $(VENV)/pytest
 
 test-web:
@@ -83,9 +82,9 @@ screenshots:
 # PHONE=+254712345000 succeeds on the mock. RAIL=sandbox uses the Daraja sandbox;
 # see docs/runbooks/daraja-sandbox-top-up.md.
 smoke-topup:
-	@test -n "$(PHONE)" || (echo "usage: make smoke-topup PHONE=+2547XXXXXXXX [AMOUNT=1]"; exit 1)
+	@test -n "$(PHONE)" || (echo "usage: make smoke-topup PHONE=+2547XXXXXXXX [AMOUNT=1] [HANDLE=smoketest]"; exit 1)
 	$(API) $(VENV)/python scripts/topup_smoke.py --phone "$(PHONE)" --amount $(or $(AMOUNT),1) \
-		$(if $(RAIL),--rail $(RAIL))
+		$(if $(RAIL),--rail $(RAIL)) $(if $(HANDLE),--handle "$(HANDLE)")
 
 # Demo wallets (@amina, @baraka, @wanjiku) with history, in the dev database.
 demo-seed:

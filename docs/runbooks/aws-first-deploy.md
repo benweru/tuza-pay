@@ -227,7 +227,7 @@ Finally, tag your costs. **Billing and Cost Management → Cost allocation tags*
 | App plan fails on `data.aws_ecr_image.latest` | No image pushed yet. Do step 5, or pass `TAG=`. |
 | ECS task stops with `ResourceInitializationError: unable to pull secrets` | The sandbox rail is on but the Daraja secret has no value (step 4), or a JSON key name is wrong. |
 | ECS task stops with `CannotPullContainerError` | The image tag is not in ECR, or it was built for arm64. Rebuild with `--platform linux/amd64`. |
-| API log: `Refusing to start: a public demo with the sandbox rail must set DARAJA_SANDBOX_ALLOWED_PHONES` | Set `sandbox_allowed_phones` in tfvars. |
+| Terraform plan fails: `The demo is public, so the sandbox rail needs sandbox_allowed_phones` | Set `sandbox_allowed_phones` in tfvars when `enable_sandbox_rail` is true. |
 | `$URL/api/...` returns 502/503 | The API task is not healthy yet, or RDS is stopped (`make aws-wake`). Check the service events in the ECS console. |
 | `$URL/api/...` returns 403 `Use the CloudFront URL` | The CloudFront and ALB header secrets are out of step. Run `make aws-up` again. |
 | Deploy workflow is **skipped** | `AWS_DEPLOY_ROLE_ARN` is not a repository variable (an environment variable is not visible to the job's `if`). |

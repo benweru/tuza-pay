@@ -172,7 +172,7 @@ Sign-in takes two steps, as in [ADR 004](adr/004-pin-otp-sign-in.md):
 - Replaying an `Idempotency-Key` returns the same top-up. Reusing it for a different amount is a 409.
 - Postgres enforces the allowed transitions, so `succeeded` can never go back to `pending`.
 
-`make smoke-topup PHONE=+254712345000` runs one top-up through a running API. The [Daraja sandbox runbook](runbooks/daraja-sandbox-top-up.md) does the same against Safaricom's sandbox with your own credentials.
+`make smoke-topup PHONE=+254712345000` runs one top-up through a running API (`make run`) and outbox worker (`make outbox-worker`). The [Daraja sandbox runbook](runbooks/daraja-sandbox-top-up.md) does the same against Safaricom's sandbox with your own credentials.
 
 ## Cash-outs
 
@@ -230,7 +230,7 @@ The public demo has no password, so the API limits request rates per client IP a
 
 [Pesa Playground](https://github.com/OmentaElvis/pesa-playground) is a local M-PESA simulator and a good interactive tool. It is a Rust/Tauri desktop app (and a Docker image aimed at that UI), and its roadmap targets Daraja 3.0. It is not a Python library the test suite can import, and a GUI is the wrong place to assert that a callback was dropped. Week 1 therefore ships a small Daraja-compatible mock behind `PaymentsProvider`.
 
-The adapter is `DarajaHttpProvider`, and the API runs it as two **rails**: `mock` (this mock, at `DARAJA_MOCK_BASE_URL`) and `sandbox` (Safaricom's sandbox at `DARAJA_BASE_URL`, with keys from the Daraja portal). `PAYMENT_RAILS` lists the rails on offer, default first; `GET /v1/payment-rails` reports them, a top-up may pick one with `"rail"`, and the wallet app shows a switch when there are two. Each top-up stores its rail, so STK Query asks the rail that took the push. Only `sandbox.safaricom.co.ke` is allowed among Safaricom hosts; the app refuses to start if either URL points at `api.safaricom.co.ke` or any other. Sandbox prompts reach real handsets, so a public demo must set `DARAJA_SANDBOX_ALLOWED_PHONES`. An IntaSend adapter would implement the same protocol. The mock never touches the ledger. Only the top-up flow credits a wallet.
+The adapter is `DarajaHttpProvider`, and the API runs it as two **rails**: `mock` (this mock, at `DARAJA_MOCK_BASE_URL`) and `sandbox` (Safaricom's sandbox at `DARAJA_BASE_URL`, with keys from the Daraja portal). `PAYMENT_RAILS` lists the rails on offer, default first; `GET /v1/payment-rails` reports them, a top-up may pick one with `"rail"`, and the wallet app shows a switch when there are two. Each top-up stores its rail, so STK Query asks the rail that took the push. Only `sandbox.safaricom.co.ke` is allowed among Safaricom hosts; the app refuses to start if either URL points at `api.safaricom.co.ke` or any other. Sandbox prompts reach real handsets. An empty `DARAJA_SANDBOX_ALLOWED_PHONES` lets a public demo prompt any Safaricom number; a non-empty list restricts it. An IntaSend adapter would implement the same protocol. The mock never touches the ledger. Only the top-up flow credits a wallet.
 
 The mock exposes:
 
@@ -343,7 +343,7 @@ Coverage that matters for a ledger:
 - The mock delivers success, cancel, timeout, and insufficient-funds callbacks, waits when asked, and can drop a callback.
 - Sends: 100 concurrent sends of KES 1 from a wallet holding KES 50 succeed exactly 50 times and leave it at zero. 40 concurrent sends in opposite directions between two wallets all complete without a deadlock. 10 concurrent replays of one key send once.
 - Open demo: the journal route is 404 by default and cannot be enabled behind `https`; registration, sign-in, and top-ups are refused past their limits; failed attempts count; forged `X-Forwarded-For` addresses do not get a fresh bucket.
-- Rails: each top-up is queried on the rail that took it; a rail that is no longer offered still expires; the sandbox rail refuses placeholder keys, and on a public URL it refuses to start without a phone allowlist.
+- Rails: each top-up is queried on the rail that took it; a rail that is no longer offered still expires; the sandbox rail refuses placeholder keys. An empty phone allowlist lets it prompt any Safaricom number.
 - Demo seed and reset: the seed goes through the real top-up and transfer code, runs once, and leaves no PIN; reset removes visitors and restores the seed.
 - Suspense: unmatched value parks as debit float / credit `system:suspense`, then staff apply or refund posts the compensating entry; opening stays on the CLI. Closing a linked item quiets that recon subject on the next run.
 - Recon: the mock settlement file (and STK Query on pending top-ups) classifies money M-PESA paid that never called back as `missing_on_ledger`, not only unmatched callbacks we stored.
@@ -390,7 +390,7 @@ flowchart LR
   - A nightly reset to the seed (`xmoney-demo reset`) at 03:00 Nairobi time.
   - Reconciliation (`xmoney-recon`) at 04:00 Nairobi time: classified breaks, no auto-repair ([ADR 015](adr/015-reconciliation.md)).
   - STK Query for silent top-ups every 10 minutes.
-- **Mock or Daraja sandbox.** The mock is always on. `enable_sandbox_rail = true` adds the real Daraja sandbox, limited to the owner's test phones, because its prompts reach real handsets.
+- **Mock or Daraja sandbox.** The mock is always on. `enable_sandbox_rail = true` adds the real Daraja sandbox. AWS still requires a non-empty `sandbox_allowed_phones` when that flag is on. Locally, an empty allowlist lets the sandbox rail prompt any Safaricom number.
 - **Cost.** About $1.90 a day awake, $1 asleep, and cents when down. `make aws-sleep`, `make aws-wake`, `make aws-down`, and `make aws-up` are explained in [aws-costs.md](runbooks/aws-costs.md).
 
 ```bash
