@@ -6,7 +6,7 @@
  * phase: Plan -- Opus plans from AGENTS.md, docs/STATUS.md and the named files
  * phase: Plan review -- Grok 4.7 reviews the plan, read-only
  * phase: Build -- Gemini Neon implements the approved plan
- * phase: Code review -- Composer 2.5 reviews the diff
+ * phase: Code review -- GPT-6.2 Sol reviews the diff
  * ---
  */
 
@@ -21,7 +21,7 @@ export default async function tuzaFeature(args) {
   const plan = await host
     .agent(common + "\n\nFollow docs/agents/planner.md. Return the plan only (at most 120 lines).", {
       label: "Plan/planner",
-      model: "claude-opus-5-5-medium",
+      model: "claude-opus-5-6-medium",
       readonly: true,
     })
     .wait();
@@ -61,7 +61,7 @@ export default async function tuzaFeature(args) {
         plan.text +
         "\n\n## Build report\n\n" +
         build.text,
-      { label: "Code review/code-reviewer", model: "composer-2.5" },
+      { label: "Code review/code-reviewer", model: "gpt-6.2-sol-medium" },
     )
     .wait();
 

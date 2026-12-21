@@ -1,7 +1,7 @@
 ---
 name: code-reviewer
 description: Read-only code review of the diff against the plan. Use after the builder.
-model: composer-2.5
+model: gpt-6.2-sol-medium
 readonly: true
 ---
 
