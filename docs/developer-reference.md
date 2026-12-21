@@ -172,7 +172,7 @@ Sign-in takes two steps, as in [ADR 004](adr/004-pin-otp-sign-in.md):
 - Replaying an `Idempotency-Key` returns the same top-up. Reusing it for a different amount is a 409.
 - Postgres enforces the allowed transitions, so `succeeded` can never go back to `pending`.
 
-`make smoke-topup PHONE=+254712345000` runs one top-up through a running API. The [Daraja sandbox runbook](runbooks/daraja-sandbox-top-up.md) does the same against Safaricom's sandbox with your own credentials.
+`make smoke-topup PHONE=+254712345000` runs one top-up through a running API (`make run`) and outbox worker (`make outbox-worker`). The [Daraja sandbox runbook](runbooks/daraja-sandbox-top-up.md) does the same against Safaricom's sandbox with your own credentials.
 
 ## Cash-outs
 

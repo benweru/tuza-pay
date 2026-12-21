@@ -2,10 +2,11 @@
 
 Living handoff note. Read it at the start of a session; update it at the end. Keep it short.
 
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-22
 
 ## Shipped recently
 
+- **Real Daraja sandbox switch** – test isolation from `api/.env` and exported rail vars, blank and padded-placeholder credential checks when `sandbox` is offered, `HANDLE` support on `make smoke-topup`, and updated Daraja sandbox runbooks (mock stays default and first when both rails are offered). Passkey and live STK prompt remain unproven; sandbox B2C still uses placeholder credentials.
 - **Automatic creator payout** – per-creator manual/instant/batch via B2C cash-out (migration `0020_tip_payouts`, `tip.payout` outbox job, `xmoney-tip-payouts sweep`, payout settings API, `/earnings` UI and ADR 026). Local verify: `pytest tests/test_tip_payouts.py`.
 - **Append-only staff audit log** – Postgres `BEFORE UPDATE OR DELETE` and `BEFORE TRUNCATE` triggers on `staff_audit_events` (migration `0019_staff_audit_append_only`), pytest coverage, and ADR 025.
 - **Shared agent context** – `AGENTS.md`, `.github/copilot-instructions.md` and `docs/STATUS.md` (PR #45).
@@ -17,8 +18,7 @@ Living handoff note. Read it at the start of a session; update it at the end. Ke
 
 ## Next up (priority order)
 
-1. **Real Daraja sandbox switch** – Ben's sandbox consumer key and secret are saved and the OAuth check returned 200.
-   Keep the mock rail as the default for CI and local runs.
+1. **Verify real Daraja sandbox STK prompt** – switch shipped (`feat/daraja-sandbox-switch`); passkey and live STK prompt on Ben's handset are still unproven, and sandbox B2C still uses placeholder credentials. Keep the mock rail as the default for CI and local runs.
 2. **Free deploy** – Neon Free Postgres + Render Free API + Cloudflare Pages web + a scheduled GitHub Actions job for
    timed tasks (STK status check, nightly demo reset, reconciliation). Update `docs/runbooks/free-demo-deploy.md`.
 3. **Minimal X-style UI redesign** – Design Creek's spec, tokens and mockups are in
