@@ -6,6 +6,7 @@ Living handoff note. Read it at the start of a session; update it at the end. Ke
 
 ## Shipped recently
 
+- **`/tuza-feature` models** – planner `claude-opus-5-6-medium`, code review `gpt-6.2-sol-medium`. Plan review stays `grok-4.7-medium-fast`; build stays `gemini-4-neon-medium`.
 - **Real Daraja sandbox switch** – test isolation from `api/.env` and exported rail vars, blank and padded-placeholder credential checks when `sandbox` is offered, `HANDLE` support on `make smoke-topup`, and updated Daraja sandbox runbooks (mock stays default and first when both rails are offered). Live KES 1 STK succeeded on 2026-12-22 (receipt `ULMP26LMBN`). An empty phone allowlist lets a public demo prompt any Safaricom number; a non-empty list still restricts it. STK account reference is `TuzaPay`. Sandbox B2C still uses placeholder credentials.
 - **Automatic creator payout** – per-creator manual/instant/batch via B2C cash-out (migration `0020_tip_payouts`, `tip.payout` outbox job, `xmoney-tip-payouts sweep`, payout settings API, `/earnings` UI and ADR 026). Local verify: `pytest tests/test_tip_payouts.py`.
 - **Append-only staff audit log** – Postgres `BEFORE UPDATE OR DELETE` and `BEFORE TRUNCATE` triggers on `staff_audit_events` (migration `0019_staff_audit_append_only`), pytest coverage, and ADR 025.

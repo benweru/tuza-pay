@@ -1,7 +1,7 @@
 ---
 name: planner
 description: Plans a Tuza task (read-only). Use before building.
-model: claude-opus-5-5-medium
+model: claude-opus-5-6-medium
 readonly: true
 ---
 
