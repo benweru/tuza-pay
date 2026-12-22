@@ -1,8 +1,8 @@
 {
-  "name": "X Money Kenya (sandbox)",
-  "short_name": "X Money",
-  "description": "Sandbox-only pay-by-@handle wallet. Cannot move real money.",
-  "start_url": "/home/",
+  "name": "Tuza (sandbox)",
+  "short_name": "Tuza",
+  "description": "Sandbox-only creator tipping by @handle. Cannot move real money.",
+  "start_url": "/feed/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",

@@ -27,8 +27,8 @@ export function useSignedInUser(): Me {
 }
 
 const NAV = [
-  { href: "/home/", label: "Home", icon: HomeIcon },
   { href: "/feed/", label: "Feed", icon: FeedIcon },
+  { href: "/home/", label: "Home", icon: HomeIcon },
   { href: "/send/", label: "Send", icon: SendIcon },
   { href: "/top-up/", label: "Top up", icon: TopUpIcon },
   { href: "/history/", label: "History", icon: HistoryIcon },

@@ -73,7 +73,7 @@ export default function SignIn() {
           type="button"
           variant="secondary"
           loading={demoSignIn.isPending}
-          onClick={() => demoSignIn.mutate("amina", { onSuccess: () => router.replace("/home/") })}
+          onClick={() => demoSignIn.mutate("amina", { onSuccess: () => router.replace("/feed/") })}
         >
           {demoSignIn.isPending && !warmup.isWarm ? "Waking demo server…" : "Try demo as @amina"}
         </Button>

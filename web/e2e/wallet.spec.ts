@@ -11,6 +11,13 @@ test("the sandbox disclaimer is on every page", async ({ page }) => {
   }
 });
 
+test("the welcome page is branded Tuza and leads with creator tipping", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("banner")).toHaveText(/^T\s*Tuza$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Tip creators");
+  await expect(page.getByText(/money\s+kenya/i)).toHaveCount(0);
+});
+
 test("register, top up through STK, send to an @handle, and see the history", async ({
   page,
   request,
@@ -29,6 +36,11 @@ test("register, top up through STK, send to an @handle, and see the history", as
   await enterCodeFromInbox(page);
 
   await expect(page.getByTestId("handle")).toHaveText(`@${me.handle}`);
+  await expect(page.getByTestId("feed-post-post_shiku_pilau")).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Wallet" })
+    .getByRole("link", { name: "Home" })
+    .click();
   await expect(page.getByTestId("balance")).toHaveText("KES 0.00");
   await expect(page.getByText("No activity yet")).toBeVisible();
 
