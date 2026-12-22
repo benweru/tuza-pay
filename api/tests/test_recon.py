@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from sqlalchemy import text
+import pytest
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from xmoney.demo import seed
@@ -24,7 +25,8 @@ from xmoney.payments.provider import (
     StkPushRequest,
     StkQueryResult,
 )
-from xmoney.recon.models import BreakKind
+from xmoney.recon import job
+from xmoney.recon.models import BreakKind, ReconRun
 from xmoney.recon.service import run_recon
 
 
@@ -58,6 +60,21 @@ def test_a_clean_seed_has_no_breaks(db: Session) -> None:
     assert report.break_count == 0
     assert report.unexplained_count == 0
     assert report.kinds == ()
+
+
+def test_ledger_only_job_never_builds_a_rail(db: Session, monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse() -> Rails:
+        raise AssertionError("--ledger-only must not build a rail")
+
+    monkeypatch.setattr(job, "build_rails", refuse)
+    seed(db)
+    db.rollback()
+
+    job.main(["--ledger-only"])
+
+    run = db.scalars(select(ReconRun)).one()
+    assert run.finished_at is not None
+    assert run.break_count == 0
 
 
 def test_running_balance_drift_is_classified(db: Session) -> None:

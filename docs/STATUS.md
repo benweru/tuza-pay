@@ -19,8 +19,7 @@ Living handoff note. Read it at the start of a session; update it at the end. Ke
 
 ## Next up (priority order)
 
-1. **Free deploy** – Neon Free Postgres + Render Free API + Cloudflare Pages web + a scheduled GitHub Actions job for
-   timed tasks (STK status check, nightly demo reset, reconciliation). Update `docs/runbooks/free-demo-deploy.md`.
+1. **Free deploy** – live at <https://tuza-pay.onrender.com> (Neon Free Postgres, Render Free API, Render static site; no Cloudflare). Timed jobs run from GitHub Actions (`free-demo-jobs.yml`) and skip until the `FREE_DEMO_DATABASE_URL` repository secret is set. Runbook: `docs/runbooks/free-demo-deploy.md`.
 2. **Minimal X-style UI redesign** – Design Creek's spec, tokens and mockups are in
    [Figma](https://www.figma.com/design/EOcrQZKTgli6cnHJuqJTOU); the files are on the shared box under
    `/workspace/design/tuza-redesign/` (`DESIGN.md`, `tokens.css`, `tailwind-theme.css`, `png/`). Ben approved it with later tweaks.
@@ -28,6 +27,7 @@ Living handoff note. Read it at the start of a session; update it at the end. Ke
 
 ## Known gaps and notes
 
+- Free demo recon is ledger-only: the in-memory mock forgets payments when Render restarts, so rail checks would report false breaks.
 - Staff audit log: tamper-evident via Postgres triggers (migration `0019`); still not tamper-proof (no hash chain or external WORM shipping, and database superusers/owners can bypass triggers).
 - Automatic creator payout has no wallet reservation between tip credit and B2C hold; see ADR 026 and ADR 023 gaps.
 - ADR 023 gaps: no wallet reservation between M-PESA top-up credit and tip settlement; fee re-quoted at settlement;

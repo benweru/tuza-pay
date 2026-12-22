@@ -4,6 +4,8 @@
 
 > **"How would a social platform implement direct pay-to-pay with in-platform wallets in Kenya without its own Central Bank licence?"**
 
+**Live demo:** <https://tuza-pay.onrender.com>. Simulated money only. It runs on free hosting, so the first visit can take about a minute to wake up.
+
 Tuza is a working answer to that panel question, built around one user story: **creator tipping**. A fan opens a creator's post on a social platform, taps **Tip**, and pays the creator's `@handle` straight from M-PESA, while a **licensed partner** holds the customer funds. The platform runs the ledger, the handles and the social layer. It integrates Safaricom's **M-PESA** through the Daraja API rather than inventing new payment rails.
 
 [![CI](https://github.com/benweru/tuza-pay/actions/workflows/ci.yml/badge.svg)](https://github.com/benweru/tuza-pay/actions/workflows/ci.yml)
