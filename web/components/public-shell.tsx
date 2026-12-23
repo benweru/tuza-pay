@@ -8,11 +8,9 @@ export function Logo({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2 ${className}`}>
       <span className="flex size-9 items-center justify-center rounded-xl bg-ink text-lg font-black text-white">
-        X
+        T
       </span>
-      <span className="text-lg font-bold tracking-tight">
-        Money <span className="font-medium text-muted">Kenya</span>
-      </span>
+      <span className="text-lg font-bold tracking-tight">Tuza</span>
     </span>
   );
 }

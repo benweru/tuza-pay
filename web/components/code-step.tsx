@@ -24,7 +24,7 @@ export function CodeStep({ challengeId, phone }: { challengeId: string; phone: s
     event.preventDefault();
     verify.mutate(
       { challenge_id: challengeId, code },
-      { onSuccess: () => router.replace("/home/") },
+      { onSuccess: () => router.replace("/feed/") },
     );
   }
 

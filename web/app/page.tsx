@@ -4,21 +4,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
-import { SendIcon, ShieldIcon, TopUpIcon } from "@/components/icons";
+import { ShieldIcon, SparkIcon, TopUpIcon } from "@/components/icons";
 import { PublicShell } from "@/components/public-shell";
 import { Alert, Button, ButtonLink } from "@/components/ui";
 import { useApiWarmup, useDemoSignIn, useMe } from "@/lib/api/hooks";
 
 const FEATURES = [
   {
-    icon: TopUpIcon,
-    title: "Top up from M-PESA",
-    body: "An STK prompt on your phone, then your balance updates the moment M-PESA confirms.",
+    icon: SparkIcon,
+    title: "Tip from the feed",
+    body: "Open a creator's post, tap Tip, and choose an amount. It goes to their @handle.",
   },
   {
-    icon: SendIcon,
-    title: "Send to an @handle",
-    body: "Pay @amina instead of typing a phone number. Every send happens exactly once.",
+    icon: TopUpIcon,
+    title: "Pay with M-PESA or your wallet",
+    body: "Use your balance or an STK prompt. The tip counts once M-PESA confirms the payment.",
   },
   {
     icon: ShieldIcon,
@@ -33,7 +33,7 @@ export default function Welcome() {
   const demoSignIn = useDemoSignIn();
   const router = useRouter();
   useEffect(() => {
-    if (me.data) router.replace("/home/");
+    if (me.data) router.replace("/feed/");
   }, [me.data, router]);
 
   return (
@@ -43,11 +43,11 @@ export default function Welcome() {
           Sandbox demo · KES
         </p>
         <h1 className="text-4xl leading-[1.05] font-extrabold tracking-tight">
-          Pay anyone in Kenya by <span className="text-brand">@handle</span>.
+          Scroll the feed. <span className="text-brand">Tip creators</span> you love.
         </h1>
         <p className="text-base text-muted">
-          Top up from M-PESA, send to a handle, and see every shilling in your history. Try it with
-          a test number. Nothing here moves real money.
+          Tuza is Swahili for “reward”. Tip a creator&apos;s @handle from your wallet or M-PESA.
+          This is a simulated demo. Nothing here moves real money.
         </p>
       </section>
 
@@ -55,7 +55,7 @@ export default function Welcome() {
         <Button
           type="button"
           loading={demoSignIn.isPending}
-          onClick={() => demoSignIn.mutate("amina", { onSuccess: () => router.replace("/home/") })}
+          onClick={() => demoSignIn.mutate("amina", { onSuccess: () => router.replace("/feed/") })}
         >
           {demoSignIn.isPending && !warmup.isWarm ? "Waking demo server…" : "Try demo as @amina"}
         </Button>
