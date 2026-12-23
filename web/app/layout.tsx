@@ -8,7 +8,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: { default: "Tuza (sandbox)", template: "%s · Tuza (sandbox)" },
   description:
-    "Sandbox-only pay-by-@handle wallet prototype. Not affiliated with X Corp or Safaricom. Cannot move real money.",
+    "Sandbox-only creator tipping prototype. Not affiliated with X Corp or Safaricom. Cannot move real money.",
   applicationName: "Tuza",
   manifest: "/manifest.webmanifest",
   icons: { apple: "/apple-touch-icon.png" },

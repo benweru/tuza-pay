@@ -74,7 +74,8 @@ await page.getByLabel("PIN").fill(PIN);
 await page.getByRole("button", { name: "Continue" }).click();
 await page.getByRole("button", { name: "Use code" }).click();
 await page.getByRole("button", { name: "Verify and continue" }).click();
-await page.waitForURL("**/home/");
+await page.waitForURL("**/feed/");
+await page.goto("/home/");
 await page.getByTestId("transaction").first().waitFor();
 await page.screenshot({ path: `${OUT}wallet-home.png` });
 

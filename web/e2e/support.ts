@@ -25,7 +25,7 @@ export async function enterCodeFromInbox(page: Page) {
   await expect(page.getByTestId("inbox-code")).toHaveText(/^\d{6}$/);
   await page.getByRole("button", { name: "Use code" }).click();
   await page.getByRole("button", { name: "Verify and continue" }).click();
-  await expect(page).toHaveURL(/\/home\/$/);
+  await expect(page).toHaveURL(/\/feed\/$/);
 }
 
 export async function signIn(page: Page, user: ReturnType<typeof newUser>) {
