@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,6 +21,7 @@ from xmoney.ledger.system import MPESA_FLOAT
 from xmoney.outbox import service as outbox
 from xmoney.outbox.models import OutboxJob
 from xmoney.outbox.worker import Outcome, run_one
+from xmoney.payments.models import CallbackDisposition, StkCallbackLog
 from xmoney.recon.service import run_recon
 from xmoney.suspense.service import open_suspense
 from xmoney.transfers.models import Transfer
@@ -117,6 +118,31 @@ def test_recon_suspense_and_audit_are_readable(client: TestClient, db: Session) 
     actions = {row["action"] for row in audit.json()}
     assert "sign_in" in actions
     assert "view_recon" in actions
+
+
+def test_recon_history_lists_past_runs_newest_first(client: TestClient, db: Session) -> None:
+    assert client.get("/v1/console/recon/runs").status_code == 401
+    clean = run_recon(db)
+    db.add(
+        StkCallbackLog(
+            id=uuid4(),
+            checkout_request_id="ws_CO_HISTORY",
+            topup_id=None,
+            result_code=0,
+            disposition=CallbackDisposition.UNMATCHED.value,
+            payload={},
+        )
+    )
+    db.commit()
+    broken = run_recon(db)
+    _staff(client, db)
+    response = client.get("/v1/console/recon/runs")
+    assert response.status_code == 200
+    rows = response.json()
+    assert [row["run_id"] for row in rows] == [str(broken.run_id), str(clean.run_id)]
+    assert [row["break_count"] for row in rows] == [1, 0]
+    assert rows[0]["kinds"] == {"missing_on_ledger": 1}
+    assert rows[1]["kinds"] == {}
 
 
 def test_seeded_wallet_ledger_opens_a_journal(client: TestClient, db: Session) -> None:

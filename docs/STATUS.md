@@ -6,6 +6,7 @@ Living handoff note. Read it at the start of a session; update it at the end. Ke
 
 ## Shipped recently
 
+- **Full reconciliation on the free demo** – the mock's STK payments survive restarts (`daraja_mock_payments`, migration `0021`), recon runs before the nightly reset, and the console lists 30 days of past checks (ADR 027).
 - **Tuza branding and feed first** – replaced the leftover "X Money Kenya" logo, app icons and install name; the welcome page leads with creator tipping, and sign-in opens `/feed/`. The full redesign is still item 2 below.
 - **`/tuza-feature` models** – planner `claude-opus-5-6-medium`, code review `gpt-6.2-sol-medium`. Plan review stays `grok-4.7-medium-fast`; build stays `gemini-4-neon-medium`.
 - **Real Daraja sandbox switch** – test isolation from `api/.env` and exported rail vars, blank and padded-placeholder credential checks when `sandbox` is offered, `HANDLE` support on `make smoke-topup`, and updated Daraja sandbox runbooks (mock stays default and first when both rails are offered). Live KES 1 STK succeeded on 2026-12-22 (receipt `ULMP26LMBN`). An empty phone allowlist lets a public demo prompt any Safaricom number; a non-empty list still restricts it. STK account reference is `TuzaPay`. Sandbox B2C still uses placeholder credentials.
@@ -28,7 +29,7 @@ Living handoff note. Read it at the start of a session; update it at the end. Ke
 
 ## Known gaps and notes
 
-- Free demo recon is ledger-only: the in-memory mock forgets payments when Render restarts, so rail checks would report false breaks.
+- The mock's STK payments and the ledger share one database, so recon on the demo cannot catch a problem that damages both (ADR 027). The unused AWS schedules still run recon after the reset.
 - Staff audit log: tamper-evident via Postgres triggers (migration `0019`); still not tamper-proof (no hash chain or external WORM shipping, and database superusers/owners can bypass triggers).
 - Automatic creator payout has no wallet reservation between tip credit and B2C hold; see ADR 026 and ADR 023 gaps.
 - ADR 023 gaps: no wallet reservation between M-PESA top-up credit and tip settlement; fee re-quoted at settlement;

@@ -96,15 +96,15 @@ Render Free sleeps, so the API process cannot be trusted to run overnight work. 
 | When | Job | What it does |
 | --- | --- | --- |
 | Hourly, at :17 | `xmoney-resolve-topups` | STK Query and cash-out sweep for payments still waiting. |
-| 03:00 Africa/Nairobi | `xmoney-demo reset --yes` | Wipes visitor wallets and restores the seed. |
-| 04:00 Africa/Nairobi | `xmoney-recon --ledger-only` | Classifies ledger breaks. It does not repair them. |
+| 03:00 Africa/Nairobi | `xmoney-recon`, then `xmoney-demo reset --yes` | Compares the day's ledger with the mock M-PESA's records and classifies breaks without repairing them. Then wipes visitor wallets and restores the seed. |
 
 - **Why hourly:** each run keeps Neon awake for about 5 minutes, and Neon Free allows 100 CU-hours a month (about 400 hours at 0.25 CU). A run every 10 minutes would go over. The app also checks a waiting top-up whenever its owner views it.
-- **Why ledger only:** the mock keeps payments in memory and forgets them when Render restarts, so rail checks would report every older top-up as missing.
+- **Why the check comes first:** after the reset there is no visitor activity left to check. Results are kept for 30 days and listed in the staff console under **Recon** ([ADR 027](../adr/027-persistent-mock-payments.md)).
 - GitHub pauses scheduled workflows in a public repo after 60 days without activity. Turn them back on from the **Actions** tab.
 
 1. In the GitHub repo: **Settings → Secrets and variables → Actions → New repository secret**. Name: `FREE_DEMO_DATABASE_URL`. Secret: the same value as `DATABASE_URL` in Render (`tuza-pay-api` → **Environment**), starting with `postgresql+psycopg://`.
 2. The workflow is [`.github/workflows/free-demo-jobs.yml`](../../.github/workflows/free-demo-jobs.yml). Until that secret exists, each run skips.
-3. After the secret is set, open **Actions → Free demo jobs → Run workflow** and run `resolve-topups` once. The log should finish without a database error.
+3. After Render has deployed `main`, open **Actions → Free demo jobs → Run workflow** and run `demo-reset` once. Top-ups made before ADR 027 are not in the mock's records, so skipping this makes the first check report them as missing.
+4. Run `recon`. The log should end with `0 classified break(s)`.
 
 The mock rail stays the default. Do not put Daraja secrets in this workflow.

@@ -8,10 +8,9 @@ on:
     # STK Query / cash-out sweep. GitHub cron is UTC. Hourly, not more often: each run keeps
     # Neon awake for about 5 minutes, and the Free plan allows about 400 awake hours a month.
     - cron: "17 * * * *"
-    # 03:00 Africa/Nairobi: reset the public demo to its seed.
+    # 03:00 Africa/Nairobi: reconcile the day, then reset the public demo to its seed.
+    # One job, because GitHub can start schedules late and the check must come first.
     - cron: "0 0 * * *"
-    # 04:00 Africa/Nairobi: classify ledger breaks. No auto-repair.
-    - cron: "0 1 * * *"
   workflow_dispatch:
     inputs:
       job:
@@ -20,6 +19,7 @@ on:
         type: choice
         options:
           - resolve-topups
+          - nightly
           - demo-reset
           - recon
 
@@ -39,8 +39,11 @@ jobs:
     env:
       SANDBOX_MODE: "true"
       PAYMENT_RAILS: '["mock"]'
-      # The mock lives in the public API. Without this the job would call its own runner.
-      DARAJA_MOCK_BASE_URL: https://tuza-pay-api.onrender.com/sandbox/daraja
+      # The job runs its own copy of the mock below. Its payments are in Neon (ADR 027), so
+      # it sees what Render's copy took, and a sleeping or rate-limited API cannot look like
+      # a missing payment.
+      DARAJA_MOCK_BASE_URL: http://127.0.0.1:8000/sandbox/daraja
+      RATE_LIMITS_ENABLED: "false"
       DATABASE_URL: ${{ secrets.FREE_DEMO_DATABASE_URL }}
     steps:
       - uses: actions/checkout@v4
@@ -70,23 +73,29 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "JOB=${{ inputs.job }}" >> "$GITHUB_ENV"
           elif [ "${{ github.event.schedule }}" = "0 0 * * *" ]; then
-            echo "JOB=demo-reset" >> "$GITHUB_ENV"
-          elif [ "${{ github.event.schedule }}" = "0 1 * * *" ]; then
-            echo "JOB=recon" >> "$GITHUB_ENV"
+            echo "JOB=nightly" >> "$GITHUB_ENV"
           else
             echo "JOB=resolve-topups" >> "$GITHUB_ENV"
           fi
+
+      - name: Start the M-PESA simulator
+        if: steps.gate.outputs.ready == 'true' && env.JOB != 'demo-reset'
+        run: |
+          nohup uvicorn xmoney.main:app --port 8000 > /tmp/simulator.log 2>&1 &
+          curl -fsS --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/health \
+            || { cat /tmp/simulator.log; exit 1; }
 
       - name: Resolve waiting top-ups and cash-outs
         if: steps.gate.outputs.ready == 'true' && env.JOB == 'resolve-topups'
         run: xmoney-resolve-topups
 
-      - name: Reset the demo to its seed
-        if: steps.gate.outputs.ready == 'true' && env.JOB == 'demo-reset'
-        run: xmoney-demo reset --yes
+      - name: Reconcile the ledger with M-PESA's records
+        if: steps.gate.outputs.ready == 'true' && (env.JOB == 'nightly' || env.JOB == 'recon')
+        run: xmoney-recon
 
-      # The mock keeps payments in memory and Render Free restarts it, so rail checks would
-      # report every older top-up as missing. The ledger checks still run.
-      - name: Reconcile the ledger
-        if: steps.gate.outputs.ready == 'true' && env.JOB == 'recon'
-        run: xmoney-recon --ledger-only
+      # Runs even if the check above failed: visitors' phone numbers should not stay.
+      - name: Reset the demo to its seed
+        if: >-
+          !cancelled() && steps.gate.outputs.ready == 'true'
+          && (env.JOB == 'nightly' || env.JOB == 'demo-reset')
+        run: xmoney-demo reset --yes

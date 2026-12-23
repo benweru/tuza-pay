@@ -260,3 +260,30 @@ class B2cCallbackLog(Base):
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class MockPayment(Base):
+    """What the mock says it was paid. M-PESA's record, never read by the ledger or top-ups."""
+
+    __tablename__ = "daraja_mock_payments"
+    __table_args__ = (
+        CheckConstraint("amount_shillings > 0", name="ck_daraja_mock_payments_amount"),
+        UniqueConstraint("idempotency_key", name="uq_daraja_mock_payments_idempotency_key"),
+        UniqueConstraint("receipt", name="uq_daraja_mock_payments_receipt"),
+        {"comment": "Simulated M-PESA payments, kept by the Daraja mock. Not part of the ledger."},
+    )
+
+    checkout_request_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    merchant_request_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    idempotency_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    phone: Mapped[str] = mapped_column(String(16), nullable=False)
+    amount_shillings: Mapped[int] = mapped_column(Integer, nullable=False)
+    callback_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(40), nullable=False)
+    receipt: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    drop_callback: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    completes_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

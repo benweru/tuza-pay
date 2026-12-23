@@ -24,6 +24,7 @@ export type ConsoleUser = Schemas["ConsoleUserOut"];
 export type ConsoleHistoryPage = Schemas["ConsoleHistoryPageOut"];
 export type ConsoleJournal = Schemas["ConsoleJournalOut"];
 export type ConsoleReconLatest = Schemas["ConsoleReconLatestOut"];
+export type ConsoleReconRun = Schemas["ConsoleReconRunOut"];
 export type ConsoleSuspense = Schemas["ConsoleSuspenseOut"];
 export type ConsoleDlqJob = Schemas["ConsoleDlqJobOut"];
 export type ConsoleAuditEvent = Schemas["ConsoleAuditEventOut"];

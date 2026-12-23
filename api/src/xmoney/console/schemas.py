@@ -82,6 +82,14 @@ class ConsoleReconLatestOut(BaseModel):
     breaks: list[ConsoleReconBreakOut]
 
 
+class ConsoleReconRunOut(BaseModel):
+    run_id: UUID
+    started_at: datetime
+    finished_at: datetime | None
+    break_count: int
+    kinds: dict[str, int]
+
+
 class ConsoleSuspenseOut(BaseModel):
     id: UUID
     status: str
