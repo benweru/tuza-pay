@@ -11,6 +11,7 @@ import uvicorn
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
 from starlette.responses import Response
 
 from xmoney import __version__
@@ -23,6 +24,7 @@ from xmoney.identity.routes import router as identity_router
 from xmoney.inbox.routes import router as inbox_router
 from xmoney.ledger.routes import router as ledger_router
 from xmoney.payments.daraja_mock import DarajaMockState, build_daraja_router
+from xmoney.payments.mock_store import MockPaymentStore
 from xmoney.payments.routes import router as payments_router
 from xmoney.payouts.routes import router as payouts_router
 from xmoney.ratelimit.deps import limit_by_ip
@@ -76,6 +78,12 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
             logger.info("embedded outbox worker stopped")
 
 
+def _mock_session() -> Session:
+    from xmoney.db import get_sessionmaker
+
+    return get_sessionmaker()()
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     app = FastAPI(
@@ -90,7 +98,7 @@ def create_app() -> FastAPI:
         ),
         lifespan=_lifespan,
     )
-    app.state.daraja = DarajaMockState()
+    app.state.daraja = DarajaMockState(store=MockPaymentStore(_mock_session))
 
     @app.middleware("http")
     async def mark_sandbox(

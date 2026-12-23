@@ -86,7 +86,7 @@ def clean_tables(engine: Engine) -> Iterator[None]:
                     "recon_breaks, recon_runs, suspense_items, reversals, "
                     "staff_audit_events, staff_sessions, staff_users, "
                     "tip_payouts, creator_payout_settings, tips, transfers, "
-                    "topups, cashouts, stk_callbacks, b2c_callbacks "
+                    "topups, cashouts, stk_callbacks, b2c_callbacks, daraja_mock_payments "
                     "RESTART IDENTITY CASCADE"
                 )
             )

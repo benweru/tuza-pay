@@ -19,6 +19,7 @@ from xmoney.console.schemas import (
     ConsoleJournalPostingOut,
     ConsoleReconBreakOut,
     ConsoleReconLatestOut,
+    ConsoleReconRunOut,
     ConsoleReversalOut,
     ConsoleReversalProposeIn,
     ConsoleReversalRejectIn,
@@ -41,6 +42,7 @@ from xmoney.console.service import (
     list_dlq,
     list_suspense,
     lookup_customer,
+    recon_history,
     record_audit,
     replay_dlq,
     sign_in_staff,
@@ -244,6 +246,32 @@ def console_recon(
             for row in latest.breaks
         ],
     )
+
+
+@router.get("/console/recon/runs", response_model=list[ConsoleReconRunOut])
+def console_recon_runs(
+    actor: StaffActor = Depends(current_staff), session: Session = Depends(get_db)
+) -> list[ConsoleReconRunOut]:
+    """Recent runs, newest first. The nightly demo reset keeps these."""
+    history = recon_history(session)
+    record_audit(
+        session,
+        actor,
+        action="view_recon_history",
+        resource_type="recon_run",
+        resource_id=None,
+        detail=f"listed {len(history)} recon runs",
+    )
+    return [
+        ConsoleReconRunOut(
+            run_id=row.run.id,
+            started_at=row.run.started_at,
+            finished_at=row.run.finished_at,
+            break_count=row.run.break_count,
+            kinds=row.kinds,
+        )
+        for row in history
+    ]
 
 
 @router.get("/console/suspense", response_model=list[ConsoleSuspenseOut])

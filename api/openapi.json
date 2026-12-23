@@ -739,6 +739,52 @@
         "title": "ConsoleReconLatestOut",
         "type": "object"
       },
+      "ConsoleReconRunOut": {
+        "properties": {
+          "break_count": {
+            "title": "Break Count",
+            "type": "integer"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "kinds": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Kinds",
+            "type": "object"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "started_at",
+          "finished_at",
+          "break_count",
+          "kinds"
+        ],
+        "title": "ConsoleReconRunOut",
+        "type": "object"
+      },
       "ConsoleReversalOut": {
         "properties": {
           "amount_cents": {
@@ -3294,6 +3340,32 @@
           }
         },
         "summary": "Console Recon",
+        "tags": [
+          "console"
+        ]
+      }
+    },
+    "/v1/console/recon/runs": {
+      "get": {
+        "description": "Recent runs, newest first. The nightly demo reset keeps these.",
+        "operationId": "console_recon_runs_v1_console_recon_runs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConsoleReconRunOut"
+                  },
+                  "title": "Response Console Recon Runs V1 Console Recon Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Console Recon Runs",
         "tags": [
           "console"
         ]

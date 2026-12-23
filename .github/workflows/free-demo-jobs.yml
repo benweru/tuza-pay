@@ -1,0 +1,101 @@
+# Timed jobs for the $0 demo (Neon + Render API + Render static site).
+# Render Free sleeps, so these run from GitHub Actions against Neon directly.
+# Until the FREE_DEMO_DATABASE_URL repository secret is set, the job is skipped.
+name: Free demo jobs
+
+on:
+  schedule:
+    # STK Query / cash-out sweep. GitHub cron is UTC. Hourly, not more often: each run keeps
+    # Neon awake for about 5 minutes, and the Free plan allows about 400 awake hours a month.
+    - cron: "17 * * * *"
+    # 03:00 Africa/Nairobi: reconcile the day, then reset the public demo to its seed.
+    # One job, because GitHub can start schedules late and the check must come first.
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run
+        required: true
+        type: choice
+        options:
+          - resolve-topups
+          - nightly
+          - demo-reset
+          - recon
+
+permissions:
+  contents: read
+
+concurrency:
+  group: free-demo-jobs-${{ github.event.schedule || inputs.job }}
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: api
+    env:
+      SANDBOX_MODE: "true"
+      PAYMENT_RAILS: '["mock"]'
+      # The job runs its own copy of the mock below. Its payments are in Neon (ADR 027), so
+      # it sees what Render's copy took, and a sleeping or rate-limited API cannot look like
+      # a missing payment.
+      DARAJA_MOCK_BASE_URL: http://127.0.0.1:8000/sandbox/daraja
+      RATE_LIMITS_ENABLED: "false"
+      DATABASE_URL: ${{ secrets.FREE_DEMO_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip until the Neon URL is configured
+        id: gate
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "FREE_DEMO_DATABASE_URL is not set; skipping."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        if: steps.gate.outputs.ready == 'true'
+        run: pip install -e .
+
+      - name: Choose job
+        if: steps.gate.outputs.ready == 'true'
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "JOB=${{ inputs.job }}" >> "$GITHUB_ENV"
+          elif [ "${{ github.event.schedule }}" = "0 0 * * *" ]; then
+            echo "JOB=nightly" >> "$GITHUB_ENV"
+          else
+            echo "JOB=resolve-topups" >> "$GITHUB_ENV"
+          fi
+
+      - name: Start the M-PESA simulator
+        if: steps.gate.outputs.ready == 'true' && env.JOB != 'demo-reset'
+        run: |
+          nohup uvicorn xmoney.main:app --port 8000 > /tmp/simulator.log 2>&1 &
+          curl -fsS --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:8000/health \
+            || { cat /tmp/simulator.log; exit 1; }
+
+      - name: Resolve waiting top-ups and cash-outs
+        if: steps.gate.outputs.ready == 'true' && env.JOB == 'resolve-topups'
+        run: xmoney-resolve-topups
+
+      - name: Reconcile the ledger with M-PESA's records
+        if: steps.gate.outputs.ready == 'true' && (env.JOB == 'nightly' || env.JOB == 'recon')
+        run: xmoney-recon
+
+      # Runs even if the check above failed: visitors' phone numbers should not stay.
+      - name: Reset the demo to its seed
+        if: >-
+          !cancelled() && steps.gate.outputs.ready == 'true'
+          && (env.JOB == 'nightly' || env.JOB == 'demo-reset')
+        run: xmoney-demo reset --yes

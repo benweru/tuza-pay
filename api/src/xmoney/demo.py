@@ -1,14 +1,15 @@
 """Seed the public demo, and wipe it back to that seed every night.
 
 `xmoney-demo seed` adds three wallets with some history, unless they exist.
-`xmoney-demo reset --yes` empties every table except the Alembic version,
-recreates the system accounts, and seeds again. EventBridge Scheduler runs the
-reset at 03:00 Nairobi time on AWS.
+`xmoney-demo reset --yes` empties every table except the Alembic version and the
+last 30 days of recon results, recreates the system accounts, and seeds again.
+EventBridge Scheduler runs the reset at 03:00 Nairobi time on AWS.
 
 Seed top-ups go through the real top-up code with a rail that approves at
 once, seed sends go through the real transfer code, and one seed cash-out
 goes through the real B2C hold, so the history a visitor sees is the same
-shape as their own. Seed wallets have no PIN unless DEMO_SEED_PIN is set, so
+shape as their own. Each seed top-up is also written to the mock's own records,
+so recon finds it on both sides. Seed wallets have no PIN unless DEMO_SEED_PIN is set, so
 nobody can sign in as them on the public demo. The seed also adds staff
 `@ops` with PIN 2580 (override DEMO_STAFF_HANDLE / DEMO_STAFF_PIN).
 """
@@ -20,15 +21,16 @@ import logging
 import os
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from itertools import count
 
-from sqlalchemy import select, text
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from xmoney.auth import models as auth_models  # noqa: F401
 from xmoney.console import models as console_models  # noqa: F401
 from xmoney.console.service import seed_staff_user
-from xmoney.db import Base, get_sessionmaker
+from xmoney.db import Base, get_sessionmaker, release_read_transaction
 from xmoney.identity import models as identity_models
 from xmoney.identity.service import RegisteredUser, register_user
 from xmoney.inbox import models as inbox_models  # noqa: F401
@@ -39,12 +41,13 @@ from xmoney.payments.cashouts import handle_b2c_callback, start_cashout
 from xmoney.payments.daraja import parse_b2c_result, parse_stk_callback
 from xmoney.payments.deps import Rails
 from xmoney.payments.jobs import send_due
-from xmoney.payments.models import Cashout, Topup
+from xmoney.payments.models import Cashout, MockPayment, Topup
 from xmoney.payments.provider import (
     AccessToken,
     B2cAccepted,
     B2cPaymentRequest,
     B2cResult,
+    Outcome,
     StkCallback,
     StkPushAccepted,
     StkPushRequest,
@@ -53,7 +56,7 @@ from xmoney.payments.provider import (
 from xmoney.payments.topups import handle_stk_callback, start_topup
 from xmoney.payouts import models as payouts_models  # noqa: F401
 from xmoney.ratelimit import models as ratelimit_models  # noqa: F401
-from xmoney.recon import models as recon_models  # noqa: F401
+from xmoney.recon.models import ReconBreak, ReconRun
 from xmoney.reversals import models as reversals_models  # noqa: F401
 from xmoney.suspense import models as suspense_models  # noqa: F401
 from xmoney.tips import models as tips_models  # noqa: F401
@@ -64,6 +67,10 @@ from xmoney.transfers.fees import ensure_default_p2p_schedule
 from xmoney.transfers.service import send
 
 logger = logging.getLogger("xmoney.demo")
+
+# Recon results outlive the nightly reset, so the console can show a history of checks.
+RECON_HISTORY = timedelta(days=30)
+_KEPT_TABLES = {ReconRun.__tablename__, ReconBreak.__tablename__}
 
 
 @dataclass(frozen=True)
@@ -184,13 +191,20 @@ def seed(session: Session) -> bool:
 
 
 def reset(session: Session) -> None:
-    """Empty every application table, then recreate the system accounts and the seed."""
-    tables = ", ".join(table.name for table in Base.metadata.sorted_tables)
+    """Empty the application tables, then recreate the system accounts and the seed.
+
+    Recent recon runs and their breaks stay.
+    """
+    tables = ", ".join(
+        table.name for table in Base.metadata.sorted_tables if table.name not in _KEPT_TABLES
+    )
     session.rollback()
     with session.begin():
         # The ledger seal (migration 0002) refuses TRUNCATE unless this is set for the transaction.
         session.execute(text("SET LOCAL xmoney.allow_truncate = 'on'"))
         session.execute(text(f"TRUNCATE TABLE {tables} RESTART IDENTITY CASCADE"))
+        cutoff = datetime.now(UTC) - RECON_HISTORY
+        session.execute(delete(ReconRun).where(ReconRun.started_at < cutoff))
         seed_system_accounts(session)
         ensure_default_p2p_schedule(session)
     seed(session)
@@ -233,6 +247,23 @@ def _seed_topup(
             }
         },
     )
+    release_read_transaction(session)
+    with session.begin():
+        session.add(
+            MockPayment(
+                checkout_request_id=seeded.checkout_request_id,
+                merchant_request_id="seed",
+                idempotency_key=f"seed:{seeded.checkout_request_id}",
+                fingerprint="seed",
+                phone=user.phone_e164[1:],
+                amount_shillings=kes,
+                callback_url="seed",
+                outcome=Outcome.SUCCESS.value,
+                receipt=receipt,
+                drop_callback=False,
+                completes_at=datetime.now(UTC),
+            )
+        )
 
 
 def _seed_cashout(

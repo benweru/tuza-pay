@@ -4,11 +4,13 @@
 
 > **"How would a social platform implement direct pay-to-pay with in-platform wallets in Kenya without its own Central Bank licence?"**
 
+**Live demo:** <https://tuza-pay.onrender.com>. Simulated money only. It runs on free hosting, so the first visit can take about a minute to wake up.
+
 Tuza is a working answer to that panel question, built around one user story: **creator tipping**. A fan opens a creator's post on a social platform, taps **Tip**, and pays the creator's `@handle` straight from M-PESA, while a **licensed partner** holds the customer funds. The platform runs the ledger, the handles and the social layer. It integrates Safaricom's **M-PESA** through the Daraja API rather than inventing new payment rails.
 
 [![CI](https://github.com/benweru/tuza-pay/actions/workflows/ci.yml/badge.svg)](https://github.com/benweru/tuza-pay/actions/workflows/ci.yml)
 [![Evidence](https://img.shields.io/badge/evidence-index-0a5)](docs/evidence/README.md)
-[![ADRs](https://img.shields.io/badge/decisions-25%20ADRs-0a5)](docs/adr/README.md)
+[![ADRs](https://img.shields.io/badge/decisions-27%20ADRs-0a5)](docs/adr/README.md)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 > **Not a licensed payment service. No real money moves.**
@@ -85,13 +87,13 @@ Solid lines are built. The licensed-partner boundary is a design on paper (see [
 
 | Evidence | Result | Where |
 | --- | --- | --- |
-| Automated tests | **343 pytest tests** pass, including property-based ledger tests (200 examples each) and a 1,000-fault chaos suite, plus Playwright end-to-end tests | `api/tests/`, `web/e2e/` |
+| Automated tests | **383 pytest tests** pass, including property-based ledger tests (200 examples each) and a 1,000-fault chaos suite, plus Playwright end-to-end tests | `api/tests/`, `web/e2e/` |
 | Coverage | **88.4%** API line coverage; CI enforces at least 80% | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | CI | **6 jobs** on every PR: `api`, `web`, `compose`, `e2e`, `terraform`, `security` | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | "Broke it on purpose" checks | Guards were deleted one at a time and the suite confirmed to fail, then reverted. For example, removing the top-up row lock makes `test_concurrent_duplicate_callbacks_apply_once` fail, and skipping the sender lock makes `test_100_concurrent_sends_never_overdraw` fail. | [`docs/evidence/correctness.md`](docs/evidence/correctness.md) |
 | Chaos suite | 1,000 injected faults (duplicate, dropped and delayed callbacks, unmatched receipts) plus a killed worker: **0 unexplained differences, 0 ledger drift** | [`docs/evidence/chaos.md`](docs/evidence/chaos.md) |
 | Load test (local Docker Compose, 8 VUs) | 5,006 sends at **24.3 sends/s**, p50 207 ms, p95 395 ms, p99 497 ms, **0.00% server errors**, ledger drift 0 | [`docs/evidence/load-tests.md`](docs/evidence/load-tests.md) |
-| Decision records | 25 ADRs explain each design choice and the alternatives rejected | [`docs/adr/`](docs/adr/README.md) |
+| Decision records | 27 ADRs explain each design choice and the alternatives rejected | [`docs/adr/`](docs/adr/README.md) |
 | Critiques | Written reviews of each slice, including its weakest points | [`docs/critique/`](docs/critique/README.md) |
 
 No automated mutation-testing score is claimed; the "broke it on purpose" checks above are the deliberate-fault evidence.

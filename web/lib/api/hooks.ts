@@ -47,6 +47,7 @@ export const keys = {
   consoleLedger: (userId: string) => ["console-ledger", userId] as const,
   consoleJournal: (entryId: string) => ["console-journal", entryId] as const,
   consoleRecon: ["console-recon"] as const,
+  consoleReconRuns: ["console-recon-runs"] as const,
   consoleSuspense: ["console-suspense"] as const,
   consoleReversals: ["console-reversals"] as const,
   consoleDlq: ["console-dlq"] as const,
@@ -212,6 +213,7 @@ export function useStaffSignOut() {
       queryClient.removeQueries({ queryKey: ["console-ledger"] });
       queryClient.removeQueries({ queryKey: ["console-journal"] });
       queryClient.removeQueries({ queryKey: keys.consoleRecon });
+      queryClient.removeQueries({ queryKey: keys.consoleReconRuns });
       queryClient.removeQueries({ queryKey: keys.consoleSuspense });
       queryClient.removeQueries({ queryKey: keys.consoleReversals });
       queryClient.removeQueries({ queryKey: keys.consoleDlq });
@@ -258,6 +260,13 @@ export function useConsoleRecon() {
   return useQuery({
     queryKey: keys.consoleRecon,
     queryFn: () => unwrap(api.GET("/v1/console/recon/latest")),
+  });
+}
+
+export function useConsoleReconRuns() {
+  return useQuery({
+    queryKey: keys.consoleReconRuns,
+    queryFn: () => unwrap(api.GET("/v1/console/recon/runs")),
   });
 }
 

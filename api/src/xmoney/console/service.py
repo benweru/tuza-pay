@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from xmoney.auth.pins import burn_verify, hash_pin, needs_rehash, require_new_pin, verify_pin
@@ -75,6 +75,12 @@ class ConsoleUser:
 class JournalView:
     entry: JournalEntry
     lines: list[tuple[Posting, LedgerAccount]]
+
+
+@dataclass(frozen=True)
+class ReconRunSummary:
+    run: ReconRun
+    kinds: dict[str, int]
 
 
 @dataclass(frozen=True)
@@ -295,6 +301,25 @@ def latest_recon(session: Session) -> LatestRecon:
         )
     )
     return LatestRecon(run, breaks)
+
+
+def recon_history(session: Session, *, limit: int = 30) -> list[ReconRunSummary]:
+    """Recent runs, newest first, with how many breaks of each kind they found."""
+    runs = list(
+        session.scalars(
+            select(ReconRun).order_by(ReconRun.started_at.desc(), ReconRun.id.desc()).limit(limit)
+        )
+    )
+    kinds: dict[UUID, dict[str, int]] = {run.id: {} for run in runs}
+    counts = session.execute(
+        select(ReconBreak.run_id, ReconBreak.kind, func.count())
+        .where(ReconBreak.run_id.in_(kinds))
+        .group_by(ReconBreak.run_id, ReconBreak.kind)
+        .order_by(ReconBreak.kind)
+    )
+    for run_id, kind, count in counts:
+        kinds[run_id][kind] = count
+    return [ReconRunSummary(run, kinds[run.id]) for run in runs]
 
 
 def list_suspense(session: Session, *, limit: int = 50) -> list[SuspenseItem]:

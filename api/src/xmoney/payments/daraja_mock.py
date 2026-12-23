@@ -25,6 +25,10 @@ M-PESA receipt. Successful STKs, including dropped callbacks, appear on
 GET /mpesa/settlement/v1/file. PUT /__control/settlement injects an extra paid
 row. POST /mpesa/transactionstatus/v1/query looks a receipt up and inlines
 Result (sandbox only acknowledges). This simulator does not post the ledger.
+
+The API gives the mock a store, so STK payments live in Postgres and survive a
+restart (ADR 027). Without a store, as in most tests, they stay in memory. Tokens,
+B2C records, injected settlement rows and the default behavior are always in memory.
 """
 
 from __future__ import annotations
@@ -40,6 +44,7 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from typing import Protocol
 from urllib.parse import urlparse
 
 import httpx
@@ -105,6 +110,18 @@ class StkRecord:
     drop_callback: bool = False
 
 
+class StkStore(Protocol):
+    def add(self, record: StkRecord) -> StkRecord: ...
+
+    def by_key(self, idempotency_key: str) -> StkRecord | None: ...
+
+    def by_checkout(self, checkout_request_id: str) -> StkRecord | None: ...
+
+    def by_receipt(self, receipt: str) -> StkRecord | None: ...
+
+    def all(self) -> list[StkRecord]: ...
+
+
 @dataclass(frozen=True)
 class InjectedSettlement:
     receipt: str
@@ -132,7 +149,39 @@ class DarajaMockState:
     injected_settlement: list[InjectedSettlement] = field(default_factory=list)
     last_stk_body: dict[str, object] | None = None
     last_b2c_body: dict[str, object] | None = None
+    store: StkStore | None = None
     _lock: threading.Lock = field(default_factory=threading.Lock)
+
+    # The STK helpers below do not lock; callers that need it already hold _lock.
+
+    def add_stk(self, record: StkRecord) -> StkRecord:
+        """Keep a new push. Returns the earlier one if another process took its key first."""
+        if self.store is not None:
+            return self.store.add(record)
+        if record.idempotency_key is not None:
+            self.records_by_key[record.idempotency_key] = record
+        self.records_by_checkout[record.checkout_request_id] = record
+        return record
+
+    def stk_by_key(self, idempotency_key: str) -> StkRecord | None:
+        if self.store is not None:
+            return self.store.by_key(idempotency_key)
+        return self.records_by_key.get(idempotency_key)
+
+    def stk_by_checkout(self, checkout_request_id: str) -> StkRecord | None:
+        if self.store is not None:
+            return self.store.by_checkout(checkout_request_id)
+        return self.records_by_checkout.get(checkout_request_id)
+
+    def stk_by_receipt(self, receipt: str) -> StkRecord | None:
+        if self.store is not None:
+            return self.store.by_receipt(receipt)
+        return next((r for r in self.records_by_checkout.values() if r.receipt == receipt), None)
+
+    def all_stk(self) -> list[StkRecord]:
+        if self.store is not None:
+            return self.store.all()
+        return list(self.records_by_checkout.values())
 
     def reset(self) -> None:
         with self._lock:
@@ -304,8 +353,12 @@ def build_daraja_router() -> APIRouter:
         with state._lock:
             state.last_stk_body = body.model_dump()
             behavior = _resolve_behavior(body.PhoneNumber, state.default_behavior)
-            if idempotency_key is not None and idempotency_key in state.records_by_key:
-                existing = state.records_by_key[idempotency_key]
+            existing = state.stk_by_key(idempotency_key) if idempotency_key is not None else None
+            if existing is None:
+                record = _new_record(body, amount, idempotency_key, fingerprint, behavior)
+                stored = state.add_stk(record)
+                existing = stored if stored is not record else None
+            if existing is not None:
                 if existing.fingerprint != fingerprint:
                     return _error(
                         409,
@@ -313,10 +366,6 @@ def build_daraja_router() -> APIRouter:
                         "idempotency key was already used with a different STK request",
                     )
                 return _accepted(existing)
-            record = _new_record(body, amount, idempotency_key, fingerprint, behavior)
-            if idempotency_key is not None:
-                state.records_by_key[idempotency_key] = record
-            state.records_by_checkout[record.checkout_request_id] = record
 
         payload = _callback_payload(record, behavior)
         if behavior.drop_callback:
@@ -337,7 +386,7 @@ def build_daraja_router() -> APIRouter:
         if not _bearer_is_valid(state, request.headers.get("authorization", "")):
             return _error(401, "404.001.03", "Invalid Access Token")
         with state._lock:
-            record = state.records_by_checkout.get(body.CheckoutRequestID)
+            record = state.stk_by_checkout(body.CheckoutRequestID)
         if record is None:
             return _error(400, "400.002.02", "Bad Request - Invalid CheckoutRequestID")
         if time.monotonic() < record.completes_at:
@@ -364,7 +413,7 @@ def build_daraja_router() -> APIRouter:
         with state._lock:
             rows = [
                 _settlement_item(record)
-                for record in state.records_by_checkout.values()
+                for record in state.all_stk()
                 if record.outcome is Outcome.SUCCESS
                 and record.receipt is not None
                 and now >= record.completes_at
@@ -392,13 +441,12 @@ def build_daraja_router() -> APIRouter:
         with state._lock:
             if any(row.receipt == injected.receipt for row in state.injected_settlement):
                 return _error(409, "sandbox.idempotency_conflict", "TransactionID already injected")
-            for record in state.records_by_checkout.values():
-                if record.receipt == injected.receipt:
-                    return _error(
-                        409,
-                        "sandbox.idempotency_conflict",
-                        "TransactionID already exists on an STK",
-                    )
+            if state.stk_by_receipt(injected.receipt) is not None:
+                return _error(
+                    409,
+                    "sandbox.idempotency_conflict",
+                    "TransactionID already exists on an STK",
+                )
             state.injected_settlement.append(injected)
         return {
             "TransactionID": injected.receipt,
@@ -554,9 +602,9 @@ def _lookup_paid(
 ) -> tuple[StkRecord | None, InjectedSettlement | None]:
     txn = transaction_id.strip()
     with state._lock:
-        for record in state.records_by_checkout.values():
-            if record.receipt == txn:
-                return record, None
+        record = state.stk_by_receipt(txn)
+        if record is not None:
+            return record, None
         for injected in state.injected_settlement:
             if injected.receipt == txn:
                 return None, injected

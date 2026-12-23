@@ -430,6 +430,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/console/recon/runs": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Console Recon Runs
+     * @description Recent runs, newest first. The nightly demo reset keeps these.
+     */
+    get: operations["console_recon_runs_v1_console_recon_runs_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/console/reversals": {
     parameters: {
       query?: never;
@@ -1298,6 +1318,27 @@ export interface components {
       started_at: string | null;
       /** Unexplained Count */
       unexplained_count: number;
+    };
+    /** ConsoleReconRunOut */
+    ConsoleReconRunOut: {
+      /** Break Count */
+      break_count: number;
+      /** Finished At */
+      finished_at: string | null;
+      /** Kinds */
+      kinds: {
+        [key: string]: number;
+      };
+      /**
+       * Run Id
+       * Format: uuid
+       */
+      run_id: string;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
     };
     /** ConsoleReversalOut */
     ConsoleReversalOut: {
@@ -2696,6 +2737,26 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ConsoleReconLatestOut"];
+        };
+      };
+    };
+  };
+  console_recon_runs_v1_console_recon_runs_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ConsoleReconRunOut"][];
         };
       };
     };
