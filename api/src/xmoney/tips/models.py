@@ -58,6 +58,10 @@ class Tip(Base):
             name="ck_tips_mpesa_has_topup",
         ),
         CheckConstraint("char_length(request_hash) = 64", name="ck_tips_hash_len"),
+        CheckConstraint(
+            "message IS NULL OR char_length(message) <= 140",
+            name="ck_tips_message_len",
+        ),
         UniqueConstraint("fan_user_id", "idempotency_key", name="uq_tips_fan_idempotency_key"),
         UniqueConstraint("transfer_id", name="uq_tips_transfer_id"),
         UniqueConstraint("topup_id", name="uq_tips_topup_id"),
@@ -100,6 +104,8 @@ class Tip(Base):
     )
     idempotency_key: Mapped[str] = mapped_column(String(200), nullable=False)
     request_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    message: Mapped[str | None] = mapped_column(String(140), nullable=True)
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     failure_reason: Mapped[str | None] = mapped_column(String(300), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

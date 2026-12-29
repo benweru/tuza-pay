@@ -86,7 +86,8 @@ def clean_tables(engine: Engine) -> Iterator[None]:
                     "recon_breaks, recon_runs, suspense_items, reversals, "
                     "staff_audit_events, staff_sessions, staff_users, "
                     "tip_payouts, creator_payout_settings, tips, transfers, "
-                    "topups, cashouts, stk_callbacks, b2c_callbacks, daraja_mock_payments "
+                    "topups, cashouts, stk_callbacks, b2c_callbacks, daraja_mock_payments, "
+                    "posts, post_likes, comments, follows, profiles, media, content_reports "
                     "RESTART IDENTITY CASCADE"
                 )
             )
@@ -111,6 +112,13 @@ def configure(monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[..., None]]:
     yield _configure
     monkeypatch.undo()
     get_settings.cache_clear()
+
+
+@pytest.fixture
+def insert_seed_posts(db: Session) -> None:
+    from xmoney.social.seed import insert_seed_posts as insert_posts
+
+    insert_posts(db)
 
 
 @pytest.fixture

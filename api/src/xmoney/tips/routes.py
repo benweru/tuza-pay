@@ -11,13 +11,15 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StrictInt
 from sqlalchemy.orm import Session
 
-from xmoney.auth.deps import current_user
+from xmoney.auth.deps import current_user, optional_user
 from xmoney.auth.service import SessionUser
 from xmoney.db import get_db
+from xmoney.errors import NotAuthenticated
 from xmoney.payments.deps import Rails, get_rails
 from xmoney.ratelimit.deps import limit_by_user
 from xmoney.ratelimit.service import SEND
-from xmoney.tips.feed import FeedPost, list_posts
+from xmoney.social.service import list_feed
+from xmoney.tips.feed import FeedPost
 from xmoney.tips.models import TipSource
 from xmoney.tips.service import (
     EarningLine,
@@ -49,6 +51,7 @@ class FeedPostOut(BaseModel):
 
 class FeedOut(BaseModel):
     posts: list[FeedPostOut]
+    next_cursor: str | None = None
 
 
 class TipIn(BaseModel):
@@ -59,6 +62,7 @@ class TipIn(BaseModel):
     source: Literal["wallet", "mpesa"] = Field(examples=["wallet"])
     phone: str | None = Field(default=None, examples=["+254712345000"])
     rail: str | None = Field(default=None, examples=["mock"])
+    message: str | None = Field(default=None, max_length=140, examples=["Asante!"])
 
 
 class TipOut(BaseModel):
@@ -132,9 +136,27 @@ class EarningsOut(BaseModel):
 
 
 @router.get("/feed", response_model=FeedOut)
-def read_feed() -> FeedOut:
-    """List seeded creator posts available for tipping."""
-    return FeedOut(posts=[FeedPostOut.of(post) for post in list_posts()])
+def read_feed(
+    tab: Literal["for_you", "following"] | None = Query(default=None),
+    limit: int | None = Query(default=None, ge=1, le=100),
+    cursor: str | None = Query(default=None, max_length=200),
+    user: SessionUser | None = Depends(optional_user),
+    session: Session = Depends(get_db),
+) -> FeedOut:
+    """List visible creator posts. No query returns every visible post in the current shape."""
+    if tab == "following" and user is None:
+        raise NotAuthenticated("sign in first")
+    page = list_feed(
+        session,
+        tab=tab,
+        limit=limit,
+        cursor=cursor,
+        viewer_user_id=user.user_id if user is not None else None,
+    )
+    return FeedOut(
+        posts=[FeedPostOut.of(post) for post in page.posts],
+        next_cursor=page.next_cursor,
+    )
 
 
 @router.post(
@@ -165,6 +187,7 @@ def start_tip(
         idempotency_key=idempotency_key,
         phone=body.phone,
         rail=body.rail,
+        message=body.message,
     )
     return JSONResponse(
         status_code=200 if view.idempotent_replay else 201,

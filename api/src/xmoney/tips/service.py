@@ -93,15 +93,13 @@ def create_tip(
     idempotency_key: str,
     phone: str | None = None,
     rail: str | None = None,
+    message: str | None = None,
     now: datetime | None = None,
 ) -> TipView:
     """Start a wallet or M-PESA tip. Wallet tips confirm immediately; M-PESA tips settle on poll."""
     amount = _require_tip_amount(amount_cents)
     key = require_idempotency_key(idempotency_key)
-    post = get_post(post_id)
-    creator = lookup_handle(session, post.creator_handle)
-    if creator.user_id == fan_user_id:
-        raise InvalidTip("you cannot tip yourself")
+    trimmed = _normalize_message(message)
 
     if source is TipSource.MPESA:
         normalized_phone = normalize_phone(phone or fan_phone)
@@ -113,10 +111,15 @@ def create_tip(
         provider = None
         rail_name = None
 
-    digest = _request_hash(post.id, source, amount, rail_name, phone_e164)
+    digest = _request_hash(post_id, source, amount, rail_name, phone_e164, trimmed)
     existing = _find_existing(session, fan_user_id, key)
     if existing is not None:
         return _replay_or_conflict(session, existing, digest)
+
+    post = get_post(session, post_id)
+    creator = lookup_handle(session, post.creator_handle)
+    if creator.user_id == fan_user_id:
+        raise InvalidTip("you cannot tip yourself")
 
     tip_id = _tip_id(fan_user_id, key)
     ts = now or datetime.now(UTC)
@@ -141,6 +144,8 @@ def create_tip(
         transfer_id=None,
         idempotency_key=key,
         request_hash=digest,
+        message=trimmed,
+        hidden_at=None,
         failure_reason=None,
         updated_at=ts,
         confirmed_at=None,
@@ -482,20 +487,34 @@ def _require_tip_amount(value: object) -> int:
     return amount
 
 
+def _normalize_message(message: str | None) -> str | None:
+    if message is None:
+        return None
+    trimmed = message.strip()
+    if not trimmed:
+        return None
+    if len(trimmed) > 140:
+        raise InvalidTip("tip message must be at most 140 characters")
+    return trimmed
+
+
 def _request_hash(
     post_id: str,
     source: TipSource,
     amount_cents: int,
     rail: str | None,
     phone_e164: str | None,
+    message: str | None = None,
 ) -> str:
-    payload = {
+    payload: dict[str, str | int | None] = {
         "amount_cents": amount_cents,
         "phone": phone_e164,
         "post_id": post_id,
         "rail": rail,
         "source": source.value,
     }
+    if message:
+        payload["message"] = message
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(encoded.encode()).hexdigest()
 

@@ -211,6 +211,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/activity": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Activity
+     * @description Recent likes, comments, follows, and tips for the signed-in user.
+     */
+    get: operations["get_activity_v1_activity_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/auth/demo-sign-in": {
     parameters: {
       query?: never;
@@ -328,6 +348,43 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/comments/{comment_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove Own Comment */
+    delete: operations["remove_own_comment_v1_comments__comment_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/comments/{comment_id}/hide": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Creator Hide Comment
+     * @description Let the post creator hide a comment on their post.
+     */
+    post: operations["creator_hide_comment_v1_comments__comment_id__hide_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/console/audit": {
     parameters: {
       query?: never;
@@ -339,6 +396,26 @@ export interface paths {
     get: operations["console_audit_v1_console_audit_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/console/content/hide": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Console Hide Content
+     * @description Hide a post, comment, or tip message. Staff cannot restore hidden content.
+     */
+    post: operations["console_hide_content_v1_console_content_hide_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -691,12 +768,30 @@ export interface paths {
     };
     /**
      * Read Feed
-     * @description List seeded creator posts available for tipping.
+     * @description List visible creator posts. No query returns every visible post in the current shape.
      */
     get: operations["read_feed_v1_feed_get"];
     put?: never;
     post?: never;
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/follows/{handle}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start Follow */
+    post: operations["start_follow_v1_follows__handle__post"];
+    /** Remove Follow */
+    delete: operations["remove_follow_v1_follows__handle__delete"];
     options?: never;
     head?: never;
     patch?: never;
@@ -855,6 +950,140 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/v1/posts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start Post
+     * @description Create a caption-only post. Image fields are rejected.
+     */
+    post: operations["start_post_v1_posts_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/posts/{post_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get One Post
+     * @description Read one visible post, its comments, and confirmed public tip messages.
+     */
+    get: operations["get_one_post_v1_posts__post_id__get"];
+    put?: never;
+    post?: never;
+    /**
+     * Remove Own Post
+     * @description Hide a post the signed-in author wrote. Hidden posts stay hidden.
+     */
+    delete: operations["remove_own_post_v1_posts__post_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/posts/{post_id}/comments": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Comments
+     * @description List visible comments on a visible post.
+     */
+    get: operations["get_comments_v1_posts__post_id__comments_get"];
+    put?: never;
+    /** Start Comment */
+    post: operations["start_comment_v1_posts__post_id__comments_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/posts/{post_id}/likes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start Like */
+    post: operations["start_like_v1_posts__post_id__likes_post"];
+    /** Remove Like */
+    delete: operations["remove_like_v1_posts__post_id__likes_delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/profiles/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Edit Own Profile */
+    put: operations["edit_own_profile_v1_profiles_me_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/profiles/{handle}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Get Profile */
+    get: operations["get_profile_v1_profiles__handle__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/reports": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Start Report */
+    post: operations["start_report_v1_reports_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/v1/sandbox/inbox": {
     parameters: {
       query?: never;
@@ -932,6 +1161,26 @@ export interface paths {
     get: operations["read_tip_v1_tips__tip_id__get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/v1/tips/{tip_id}/hide": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Creator Hide Tip Message
+     * @description Let the creator hide a public tip message on their post.
+     */
+    post: operations["creator_hide_tip_message_v1_tips__tip_id__hide_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1039,6 +1288,27 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** ActivityItemOut */
+    ActivityItemOut: {
+      /** Actor Handle */
+      actor_handle: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Detail */
+      detail: string | null;
+      /** Kind */
+      kind: string;
+      /** Target Id */
+      target_id: string;
+    };
+    /** ActivityOut */
+    ActivityOut: {
+      /** Items */
+      items: components["schemas"]["ActivityItemOut"][];
+    };
     /** B2cPaymentBody */
     B2cPaymentBody: {
       /** Amount */
@@ -1169,6 +1439,38 @@ export interface components {
        */
       expires_at: string;
     };
+    /** CommentIn */
+    CommentIn: {
+      /**
+       * Body
+       * @example This looks delicious.
+       */
+      body: string;
+    };
+    /** CommentOut */
+    CommentOut: {
+      /** Author Handle */
+      author_handle: string;
+      /** Body */
+      body: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Post Id */
+      post_id: string;
+    };
+    /** CommentsOut */
+    CommentsOut: {
+      /** Comments */
+      comments: components["schemas"]["CommentOut"][];
+    };
     /** ConsoleAuditEventOut */
     ConsoleAuditEventOut: {
       /** Action */
@@ -1191,6 +1493,19 @@ export interface components {
       resource_type: string;
       /** Staff Handle */
       staff_handle: string;
+    };
+    /** ConsoleContentHideIn */
+    ConsoleContentHideIn: {
+      /**
+       * Target Id
+       * @example post_shiku_pilau
+       */
+      target_id: string;
+      /**
+       * Target Type
+       * @example post
+       */
+      target_type: string;
     };
     /** ConsoleDlqJobOut */
     ConsoleDlqJobOut: {
@@ -1496,6 +1811,8 @@ export interface components {
     };
     /** FeedOut */
     FeedOut: {
+      /** Next Cursor */
+      next_cursor?: string | null;
       /** Posts */
       posts: components["schemas"]["FeedPostOut"][];
     };
@@ -1636,6 +1953,28 @@ export interface components {
       /** Updated At */
       updated_at: string | null;
     };
+    /** PostDetailOut */
+    PostDetailOut: {
+      /** Caption */
+      caption: string;
+      /** Comments */
+      comments: components["schemas"]["CommentOut"][];
+      /** Creator Handle */
+      creator_handle: string;
+      /** Id */
+      id: string;
+      /** Like Count */
+      like_count: number;
+      /** Liked */
+      liked: boolean;
+      /**
+       * Posted At
+       * Format: date-time
+       */
+      posted_at: string;
+      /** Tip Messages */
+      tip_messages: components["schemas"]["TipMessageOut"][];
+    };
     /** PostEntryIn */
     PostEntryIn: {
       /**
@@ -1652,6 +1991,14 @@ export interface components {
       idempotency_key: string;
       /** Postings */
       postings: components["schemas"]["PostingIn"][];
+    };
+    /** PostIn */
+    PostIn: {
+      /**
+       * Caption
+       * @example Ugali with sukuma wiki.
+       */
+      caption: string;
     };
     /** PostingIn */
     PostingIn: {
@@ -1677,6 +2024,30 @@ export interface components {
       direction: string;
       /** Line No */
       line_no: number;
+    };
+    /** ProfileIn */
+    ProfileIn: {
+      /** Bio */
+      bio?: string | null;
+      /** Display Name */
+      display_name?: string | null;
+    };
+    /** ProfileOut */
+    ProfileOut: {
+      /** Avatar Media Id */
+      avatar_media_id: string | null;
+      /** Bio */
+      bio: string | null;
+      /** Display Name */
+      display_name: string;
+      /** Follower Count */
+      follower_count: number;
+      /** Following Count */
+      following_count: number;
+      /** Handle */
+      handle: string;
+      /** Post Count */
+      post_count: number;
     };
     /** RailOut */
     RailOut: {
@@ -1715,6 +2086,34 @@ export interface components {
        * @example 2580
        */
       pin: string;
+    };
+    /** ReportIn */
+    ReportIn: {
+      /** Reason */
+      reason?: string | null;
+      /** Target Id */
+      target_id: string;
+      /**
+       * Target Type
+       * @enum {string}
+       */
+      target_type: "post" | "comment" | "tip";
+    };
+    /** ReportOut */
+    ReportOut: {
+      /** Hidden */
+      hidden: boolean;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Idempotent Replay */
+      idempotent_replay: boolean;
+      /** Target Id */
+      target_id: string;
+      /** Target Type */
+      target_type: string;
     };
     /** SettlementIn */
     SettlementIn: {
@@ -1809,6 +2208,11 @@ export interface components {
        */
       amount_cents: number;
       /**
+       * Message
+       * @example Asante!
+       */
+      message?: string | null;
+      /**
        * Phone
        * @example +254712345000
        */
@@ -1829,6 +2233,25 @@ export interface components {
        * @enum {string}
        */
       source: "wallet" | "mpesa";
+    };
+    /** TipMessageOut */
+    TipMessageOut: {
+      /** Amount Cents */
+      amount_cents: number;
+      /**
+       * Confirmed At
+       * Format: date-time
+       */
+      confirmed_at: string;
+      /** Fan Handle */
+      fan_handle: string;
+      /** Message */
+      message: string;
+      /**
+       * Tip Id
+       * Format: uuid
+       */
+      tip_id: string;
     };
     /** TipOut */
     TipOut: {
@@ -2409,6 +2832,26 @@ export interface operations {
       };
     };
   };
+  get_activity_v1_activity_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ActivityOut"];
+        };
+      };
+    };
+  };
   demo_sign_in_route_v1_auth_demo_sign_in_post: {
     parameters: {
       query?: never;
@@ -2601,6 +3044,64 @@ export interface operations {
       };
     };
   };
+  remove_own_comment_v1_comments__comment_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        comment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  creator_hide_comment_v1_comments__comment_id__hide_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        comment_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   console_audit_v1_console_audit_get: {
     parameters: {
       query?: never;
@@ -2617,6 +3118,37 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ConsoleAuditEventOut"][];
+        };
+      };
+    };
+  };
+  console_hide_content_v1_console_content_hide_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ConsoleContentHideIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -3215,7 +3747,11 @@ export interface operations {
   };
   read_feed_v1_feed_get: {
     parameters: {
-      query?: never;
+      query?: {
+        tab?: ("for_you" | "following") | null;
+        limit?: number | null;
+        cursor?: string | null;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -3229,6 +3765,73 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["FeedOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  start_follow_v1_follows__handle__post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        handle: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  remove_follow_v1_follows__handle__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        handle: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };
@@ -3473,6 +4076,320 @@ export interface operations {
       };
     };
   };
+  start_post_v1_posts_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["PostIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FeedPostOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_one_post_v1_posts__post_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        post_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PostDetailOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  remove_own_post_v1_posts__post_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        post_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_comments_v1_posts__post_id__comments_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        post_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CommentsOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  start_comment_v1_posts__post_id__comments_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        post_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CommentIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["CommentOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  start_like_v1_posts__post_id__likes_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        post_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  remove_like_v1_posts__post_id__likes_delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        post_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  edit_own_profile_v1_profiles_me_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProfileIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProfileOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_profile_v1_profiles__handle__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        handle: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProfileOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  start_report_v1_reports_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ReportIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReportOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   read_inbox_v1_sandbox_inbox_get: {
     parameters: {
       query: {
@@ -3609,6 +4526,35 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["TipOut"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  creator_hide_tip_message_v1_tips__tip_id__hide_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        tip_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

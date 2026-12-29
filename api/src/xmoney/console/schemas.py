@@ -148,6 +148,13 @@ class ConsoleReversalRejectIn(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
 
 
+class ConsoleContentHideIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    target_type: str = Field(examples=["post"])
+    target_id: str = Field(examples=["post_shiku_pilau"])
+
+
 class ConsoleReversalOut(BaseModel):
     id: UUID
     original_journal_entry_id: UUID

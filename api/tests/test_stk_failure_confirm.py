@@ -560,7 +560,10 @@ def test_a_tip_stays_pending_while_its_topup_failure_is_unconfirmed(db: Session)
     rails = Rails.of(rail)
     fan = register_user(db, handle="amina", phone="+254712345000")
     register_user(db, handle="shiku_cooks", phone="+254711444000")
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    from xmoney.social.seed import insert_seed_posts
+
+    insert_seed_posts(db)
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     started = create_tip(
         db,

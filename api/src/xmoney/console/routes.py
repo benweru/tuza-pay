@@ -12,6 +12,7 @@ from xmoney.config import get_settings
 from xmoney.console.deps import STAFF_COOKIE, current_staff, require_console_money_moving
 from xmoney.console.schemas import (
     ConsoleAuditEventOut,
+    ConsoleContentHideIn,
     ConsoleDlqJobOut,
     ConsoleHistoryItemOut,
     ConsoleHistoryPageOut,
@@ -60,6 +61,7 @@ from xmoney.reversals.service import (
     propose_reversal,
     reject_reversal,
 )
+from xmoney.social.service import hide_content
 from xmoney.suspense.service import SuspenseView, apply_to_wallet, refund_to_float
 
 router = APIRouter(tags=["console"])
@@ -469,6 +471,25 @@ def console_replay_dlq(
     session: Session = Depends(get_db),
 ) -> Response:
     replay_dlq(session, actor, job_id)
+    return Response(status_code=204)
+
+
+@router.post("/console/content/hide", status_code=204)
+def console_hide_content(
+    body: ConsoleContentHideIn,
+    actor: StaffActor = Depends(current_staff),
+    session: Session = Depends(get_db),
+) -> Response:
+    """Hide a post, comment, or tip message. Staff cannot restore hidden content."""
+    hide_content(session, target_type=body.target_type, target_id=body.target_id)
+    record_audit(
+        session,
+        actor,
+        action="hide_content",
+        resource_type=body.target_type,
+        resource_id=body.target_id,
+        detail=f"hid {body.target_type} {body.target_id}",
+    )
     return Response(status_code=204)
 
 

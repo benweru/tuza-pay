@@ -163,10 +163,17 @@ def _b2c_result_callback(cashout: Cashout, *, code: int = 0) -> dict[str, Any]:
     return {"Result": result}
 
 
+@pytest.fixture(autouse=True)
+def _seed_posts(insert_seed_posts: None) -> None:
+    return None
+
+
 def _setup_users(db: Session) -> tuple[RegisteredUser, RegisteredUser, str]:
     fan = register_user(db, handle="amina", phone="+254712345000")
     creator = register_user(db, handle="shiku_cooks", phone="+254711444000")
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
+    # list_posts starts a read transaction; the schema test opens its own with db.begin().
+    db.rollback()
     return fan, creator, post.id
 
 
@@ -947,7 +954,7 @@ def test_payout_settings_http_routes_session_only_and_earnings_chip(
             sign_up("amina", "+254712345000", http=fan_client)
             fan_rec = lookup_handle(db, "amina")
             _credit_wallet(db, fan_rec.wallet_account_id, 50_000, key="fund-http-payout")
-            post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+            post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
             tipped = fan_client.post(
                 "/v1/tips",

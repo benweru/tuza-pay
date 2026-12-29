@@ -1,6 +1,63 @@
 {
   "components": {
     "schemas": {
+      "ActivityItemOut": {
+        "properties": {
+          "actor_handle": {
+            "title": "Actor Handle",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "actor_handle",
+          "target_id",
+          "detail",
+          "created_at"
+        ],
+        "title": "ActivityItemOut",
+        "type": "object"
+      },
+      "ActivityOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ActivityItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ActivityOut",
+        "type": "object"
+      },
       "B2cPaymentBody": {
         "properties": {
           "Amount": {
@@ -317,6 +374,76 @@
         "title": "ChallengeOut",
         "type": "object"
       },
+      "CommentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "examples": [
+              "This looks delicious."
+            ],
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "title": "CommentIn",
+        "type": "object"
+      },
+      "CommentOut": {
+        "properties": {
+          "author_handle": {
+            "title": "Author Handle",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "post_id": {
+            "title": "Post Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "post_id",
+          "author_handle",
+          "body",
+          "created_at"
+        ],
+        "title": "CommentOut",
+        "type": "object"
+      },
+      "CommentsOut": {
+        "properties": {
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/CommentOut"
+            },
+            "title": "Comments",
+            "type": "array"
+          }
+        },
+        "required": [
+          "comments"
+        ],
+        "title": "CommentsOut",
+        "type": "object"
+      },
       "ConsoleAuditEventOut": {
         "properties": {
           "action": {
@@ -367,6 +494,31 @@
           "created_at"
         ],
         "title": "ConsoleAuditEventOut",
+        "type": "object"
+      },
+      "ConsoleContentHideIn": {
+        "additionalProperties": false,
+        "properties": {
+          "target_id": {
+            "examples": [
+              "post_shiku_pilau"
+            ],
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_type": {
+            "examples": [
+              "post"
+            ],
+            "title": "Target Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_type",
+          "target_id"
+        ],
+        "title": "ConsoleContentHideIn",
         "type": "object"
       },
       "ConsoleDlqJobOut": {
@@ -1152,6 +1304,17 @@
       },
       "FeedOut": {
         "properties": {
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          },
           "posts": {
             "items": {
               "$ref": "#/components/schemas/FeedPostOut"
@@ -1521,6 +1684,61 @@
         "title": "PayoutSettingsOut",
         "type": "object"
       },
+      "PostDetailOut": {
+        "properties": {
+          "caption": {
+            "title": "Caption",
+            "type": "string"
+          },
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/CommentOut"
+            },
+            "title": "Comments",
+            "type": "array"
+          },
+          "creator_handle": {
+            "title": "Creator Handle",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "like_count": {
+            "title": "Like Count",
+            "type": "integer"
+          },
+          "liked": {
+            "title": "Liked",
+            "type": "boolean"
+          },
+          "posted_at": {
+            "format": "date-time",
+            "title": "Posted At",
+            "type": "string"
+          },
+          "tip_messages": {
+            "items": {
+              "$ref": "#/components/schemas/TipMessageOut"
+            },
+            "title": "Tip Messages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "creator_handle",
+          "caption",
+          "posted_at",
+          "comments",
+          "tip_messages",
+          "like_count",
+          "liked"
+        ],
+        "title": "PostDetailOut",
+        "type": "object"
+      },
       "PostEntryIn": {
         "additionalProperties": false,
         "properties": {
@@ -1563,6 +1781,25 @@
           "postings"
         ],
         "title": "PostEntryIn",
+        "type": "object"
+      },
+      "PostIn": {
+        "additionalProperties": false,
+        "properties": {
+          "caption": {
+            "examples": [
+              "Ugali with sukuma wiki."
+            ],
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Caption",
+            "type": "string"
+          }
+        },
+        "required": [
+          "caption"
+        ],
+        "title": "PostIn",
         "type": "object"
       },
       "PostingIn": {
@@ -1616,6 +1853,95 @@
           "amount_cents"
         ],
         "title": "PostingOut",
+        "type": "object"
+      },
+      "ProfileIn": {
+        "additionalProperties": false,
+        "properties": {
+          "bio": {
+            "anyOf": [
+              {
+                "maxLength": 280,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          }
+        },
+        "title": "ProfileIn",
+        "type": "object"
+      },
+      "ProfileOut": {
+        "properties": {
+          "avatar_media_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Media Id"
+          },
+          "bio": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bio"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "follower_count": {
+            "title": "Follower Count",
+            "type": "integer"
+          },
+          "following_count": {
+            "title": "Following Count",
+            "type": "integer"
+          },
+          "handle": {
+            "title": "Handle",
+            "type": "string"
+          },
+          "post_count": {
+            "title": "Post Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "handle",
+          "display_name",
+          "bio",
+          "avatar_media_id",
+          "follower_count",
+          "following_count",
+          "post_count"
+        ],
+        "title": "ProfileOut",
         "type": "object"
       },
       "RailOut": {
@@ -1695,6 +2021,78 @@
           "pin"
         ],
         "title": "RegisterIn",
+        "type": "object"
+      },
+      "ReportIn": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "target_id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_type": {
+            "enum": [
+              "post",
+              "comment",
+              "tip"
+            ],
+            "title": "Target Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_type",
+          "target_id"
+        ],
+        "title": "ReportIn",
+        "type": "object"
+      },
+      "ReportOut": {
+        "properties": {
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "idempotent_replay": {
+            "title": "Idempotent Replay",
+            "type": "boolean"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_type": {
+            "title": "Target Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "target_type",
+          "target_id",
+          "hidden",
+          "idempotent_replay"
+        ],
+        "title": "ReportOut",
         "type": "object"
       },
       "SettlementIn": {
@@ -1919,6 +2317,21 @@
             "title": "Amount Cents",
             "type": "integer"
           },
+          "message": {
+            "anyOf": [
+              {
+                "maxLength": 140,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "examples": [
+              "Asante!"
+            ],
+            "title": "Message"
+          },
           "phone": {
             "anyOf": [
               {
@@ -1972,6 +2385,41 @@
           "source"
         ],
         "title": "TipIn",
+        "type": "object"
+      },
+      "TipMessageOut": {
+        "properties": {
+          "amount_cents": {
+            "title": "Amount Cents",
+            "type": "integer"
+          },
+          "confirmed_at": {
+            "format": "date-time",
+            "title": "Confirmed At",
+            "type": "string"
+          },
+          "fan_handle": {
+            "title": "Fan Handle",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "tip_id": {
+            "format": "uuid",
+            "title": "Tip Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tip_id",
+          "fan_handle",
+          "amount_cents",
+          "message",
+          "confirmed_at"
+        ],
+        "title": "TipMessageOut",
         "type": "object"
       },
       "TipOut": {
@@ -2927,6 +3375,28 @@
         ]
       }
     },
+    "/v1/activity": {
+      "get": {
+        "description": "Recent likes, comments, follows, and tips for the signed-in user.",
+        "operationId": "get_activity_v1_activity_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivityOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Activity",
+        "tags": [
+          "social"
+        ]
+      }
+    },
     "/v1/auth/demo-sign-in": {
       "post": {
         "description": "Sandbox demo only: sign in as a seeded demo wallet without an OTP.",
@@ -3174,6 +3644,79 @@
         ]
       }
     },
+    "/v1/comments/{comment_id}": {
+      "delete": {
+        "operationId": "remove_own_comment_v1_comments__comment_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Comment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Own Comment",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/comments/{comment_id}/hide": {
+      "post": {
+        "description": "Let the post creator hide a comment on their post.",
+        "operationId": "creator_hide_comment_v1_comments__comment_id__hide_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Comment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Creator Hide Comment",
+        "tags": [
+          "social"
+        ]
+      }
+    },
     "/v1/console/audit": {
       "get": {
         "operationId": "console_audit_v1_console_audit_get",
@@ -3194,6 +3737,41 @@
           }
         },
         "summary": "Console Audit",
+        "tags": [
+          "console"
+        ]
+      }
+    },
+    "/v1/console/content/hide": {
+      "post": {
+        "description": "Hide a post, comment, or tip message. Staff cannot restore hidden content.",
+        "operationId": "console_hide_content_v1_console_content_hide_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsoleContentHideIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Console Hide Content",
         "tags": [
           "console"
         ]
@@ -4028,8 +4606,65 @@
     },
     "/v1/feed": {
       "get": {
-        "description": "List seeded creator posts available for tipping.",
+        "description": "List visible creator posts. No query returns every visible post in the current shape.",
         "operationId": "read_feed_v1_feed_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tab",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "for_you",
+                    "following"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tab"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -4040,11 +4675,89 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "summary": "Read Feed",
         "tags": [
           "tips"
+        ]
+      }
+    },
+    "/v1/follows/{handle}": {
+      "delete": {
+        "operationId": "remove_follow_v1_follows__handle__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "title": "Handle",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Follow",
+        "tags": [
+          "social"
+        ]
+      },
+      "post": {
+        "operationId": "start_follow_v1_follows__handle__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "title": "Handle",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Follow",
+        "tags": [
+          "social"
         ]
       }
     },
@@ -4388,6 +5101,410 @@
         ]
       }
     },
+    "/v1/posts": {
+      "post": {
+        "description": "Create a caption-only post. Image fields are rejected.",
+        "operationId": "start_post_v1_posts_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedPostOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Post",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/posts/{post_id}": {
+      "delete": {
+        "description": "Hide a post the signed-in author wrote. Hidden posts stay hidden.",
+        "operationId": "remove_own_post_v1_posts__post_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Own Post",
+        "tags": [
+          "social"
+        ]
+      },
+      "get": {
+        "description": "Read one visible post, its comments, and confirmed public tip messages.",
+        "operationId": "get_one_post_v1_posts__post_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get One Post",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/posts/{post_id}/comments": {
+      "get": {
+        "description": "List visible comments on a visible post.",
+        "operationId": "get_comments_v1_posts__post_id__comments_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Comments",
+        "tags": [
+          "social"
+        ]
+      },
+      "post": {
+        "operationId": "start_comment_v1_posts__post_id__comments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Comment",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/posts/{post_id}/likes": {
+      "delete": {
+        "operationId": "remove_like_v1_posts__post_id__likes_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Like",
+        "tags": [
+          "social"
+        ]
+      },
+      "post": {
+        "operationId": "start_like_v1_posts__post_id__likes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "post_id",
+            "required": true,
+            "schema": {
+              "title": "Post Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Like",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/profiles/me": {
+      "put": {
+        "operationId": "edit_own_profile_v1_profiles_me_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit Own Profile",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/profiles/{handle}": {
+      "get": {
+        "operationId": "get_profile_v1_profiles__handle__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "handle",
+            "required": true,
+            "schema": {
+              "title": "Handle",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Profile",
+        "tags": [
+          "social"
+        ]
+      }
+    },
+    "/v1/reports": {
+      "post": {
+        "operationId": "start_report_v1_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Report",
+        "tags": [
+          "social"
+        ]
+      }
+    },
     "/v1/sandbox/inbox": {
       "get": {
         "description": "Newest first. Anyone can read any phone's inbox, which is only acceptable in a sandbox.",
@@ -4591,6 +5708,43 @@
         "summary": "Read Tip",
         "tags": [
           "tips"
+        ]
+      }
+    },
+    "/v1/tips/{tip_id}/hide": {
+      "post": {
+        "description": "Let the creator hide a public tip message on their post.",
+        "operationId": "creator_hide_tip_message_v1_tips__tip_id__hide_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tip_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tip Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Creator Hide Tip Message",
+        "tags": [
+          "social"
         ]
       }
     },
