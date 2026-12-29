@@ -45,8 +45,13 @@ _NOTICE = (
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     logger.warning("Tuza is running in SANDBOX mode. It cannot move real money.")
+    from xmoney.db import get_sessionmaker
+    from xmoney.social.seed import insert_seed_posts
+
+    # The feed used to be a static list, so the compose demo showed posts without seeding wallets.
+    with get_sessionmaker()() as session:
+        insert_seed_posts(session)
     if settings.auto_seed_demo:
-        from xmoney.db import get_sessionmaker
         from xmoney.demo import seed
 
         with get_sessionmaker()() as session:
