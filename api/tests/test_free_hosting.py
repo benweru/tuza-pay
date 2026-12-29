@@ -57,15 +57,22 @@ def test_auto_seed_demo_runs_on_startup(monkeypatch: pytest.MonkeyPatch) -> None
         calls.append(session)
         return len(calls) == 1
 
+    seeded_posts: list[object] = []
+
+    def fake_insert(session: Any) -> None:
+        seeded_posts.append(session)
+
     monkeypatch.setenv("AUTO_SEED_DEMO", "true")
     get_settings.cache_clear()
     monkeypatch.setattr("xmoney.db.get_sessionmaker", lambda: fake_session)
     monkeypatch.setattr("xmoney.demo.seed", fake_seed)
+    monkeypatch.setattr("xmoney.social.seed.insert_seed_posts", fake_insert)
     try:
         with TestClient(create_app()):
             pass
         with TestClient(create_app()):
             pass
         assert calls == ["fake-session", "fake-session"]
+        assert seeded_posts == ["fake-session", "fake-session"]
     finally:
         get_settings.cache_clear()

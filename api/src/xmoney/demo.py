@@ -58,6 +58,8 @@ from xmoney.payouts import models as payouts_models  # noqa: F401
 from xmoney.ratelimit import models as ratelimit_models  # noqa: F401
 from xmoney.recon.models import ReconBreak, ReconRun
 from xmoney.reversals import models as reversals_models  # noqa: F401
+from xmoney.social import models as social_models  # noqa: F401
+from xmoney.social.seed import seed_social
 from xmoney.suspense import models as suspense_models  # noqa: F401
 from xmoney.tips import models as tips_models  # noqa: F401
 from xmoney.tips.models import TipSource
@@ -148,6 +150,7 @@ def seed(session: Session) -> bool:
     first = DEMO_USERS[0].handle
     if session.scalar(select(identity_models.User.id).where(identity_models.User.handle == first)):
         seed_staff_user(session)
+        seed_social(session)
         return False
     session.rollback()
     pin = os.environ.get("DEMO_SEED_PIN") or None
@@ -171,6 +174,7 @@ def seed(session: Session) -> bool:
             note=note,
         )
     _seed_cashout(session, rail, users["amina"], 500, key="seed:cashout:amina")
+    seed_social(session)
     amina = users["amina"]
     rails = Rails.of(rail)
     for i, (post_id, kes) in enumerate(DEMO_TIPS, start=1):
@@ -186,6 +190,7 @@ def seed(session: Session) -> bool:
             source=TipSource.WALLET,
             idempotency_key=f"seed:tip:{i}",
         )
+    seed_social(session)
     seed_staff_user(session)
     return True
 

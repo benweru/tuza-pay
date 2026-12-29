@@ -31,5 +31,6 @@ Each ADR records one decision: the context, what we chose, and what it costs. AD
 | [025](025-append-only-staff-audit-log.md) | Append-only staff audit log enforced in Postgres | Accepted |
 | [026](026-automatic-creator-payout.md) | Automatic creator payout per settled tip (instant and batch) | Accepted |
 | [027](027-persistent-mock-payments.md) | The mock keeps its payments in Postgres; recon runs before the demo reset | Accepted |
+| [028](028-social-backend.md) | Social backend: posts, follows, and public tip messages | Accepted |
 
 New ADRs copy [template.md](template.md) and take the next number.

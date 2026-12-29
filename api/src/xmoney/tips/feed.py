@@ -1,11 +1,15 @@
-"""Static seeded creator feed. No posts table, no likes/comments/follows backend."""
+"""Creator feed posts stored in Postgres. Seed ids stay the four original post ids."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
 from xmoney.errors import PostNotFound
+from xmoney.social.models import Post
 
 
 @dataclass(frozen=True)
@@ -43,15 +47,25 @@ POSTS: tuple[FeedPost, ...] = (
     ),
 )
 
-_POSTS_BY_ID: dict[str, FeedPost] = {post.id: post for post in POSTS}
+
+def list_posts(session: Session) -> tuple[FeedPost, ...]:
+    rows = session.scalars(
+        select(Post).where(Post.hidden_at.is_(None)).order_by(Post.posted_at.asc(), Post.id.asc())
+    ).all()
+    return tuple(_feed_post(row) for row in rows)
 
 
-def list_posts() -> tuple[FeedPost, ...]:
-    return POSTS
-
-
-def get_post(post_id: str) -> FeedPost:
-    post = _POSTS_BY_ID.get(post_id)
-    if post is None:
+def get_post(session: Session, post_id: str) -> FeedPost:
+    post = session.get(Post, post_id)
+    if post is None or post.hidden_at is not None:
         raise PostNotFound(f"post {post_id!r} was not found")
-    return post
+    return _feed_post(post)
+
+
+def _feed_post(post: Post) -> FeedPost:
+    return FeedPost(
+        id=post.id,
+        creator_handle=post.creator_handle,
+        caption=post.caption,
+        posted_at=post.posted_at,
+    )

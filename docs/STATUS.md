@@ -2,9 +2,11 @@
 
 Living handoff note. Read it at the start of a session; update it at the end. Keep it short.
 
-**Last updated:** 2026-12-22
+**Last updated:** 2026-12-29
 
 ## Shipped recently
+
+- **Social backend (PR in progress)** – posts, likes, comments, follows, profiles, reports, and public confirmed tip messages (migration `0022_social`, ADR 028). The current feed page still works. The new mobile and desktop UI is the next PR. Photo uploads are the PR after that.
 
 - **Full reconciliation on the free demo** – the mock's STK payments survive restarts (`daraja_mock_payments`, migration `0021`), recon runs before the nightly reset, and the console lists 30 days of past checks (ADR 027).
 - **Tuza branding and feed first** – replaced the leftover "X Money Kenya" logo, app icons and install name; the welcome page leads with creator tipping, and sign-in opens `/feed/`. The full redesign is still item 2 below.
@@ -21,10 +23,8 @@ Living handoff note. Read it at the start of a session; update it at the end. Ke
 
 ## Next up (priority order)
 
-1. **Free deploy** – live at <https://tuza-pay.onrender.com> (Neon Free Postgres, Render Free API, Render static site; no Cloudflare). Timed jobs run from GitHub Actions (`free-demo-jobs.yml`) and skip until the `FREE_DEMO_DATABASE_URL` repository secret is set. Runbook: `docs/runbooks/free-demo-deploy.md`.
-2. **Minimal X-style UI redesign** – Design Creek's spec, tokens and mockups are in
-   [Figma](https://www.figma.com/design/EOcrQZKTgli6cnHJuqJTOU); the files are on the shared box under
-   `/workspace/design/tuza-redesign/` (`DESIGN.md`, `tokens.css`, `tailwind-theme.css`, `png/`). Ben approved it with later tweaks.
+1. **Social redesign** – backend is on `feature/social-backend` and not merged. Next: separate mobile and desktop UI, then posting with photo uploads. Figma: [Tuza redesign](https://www.figma.com/design/EOcrQZKTgli6cnHJuqJTOU).
+2. **Free deploy** – live at <https://tuza-pay.onrender.com> (Neon Free Postgres, Render Free API, Render static site; no Cloudflare). Timed jobs run from GitHub Actions (`free-demo-jobs.yml`). The `FREE_DEMO_DATABASE_URL` repository secret is set. Runbook: `docs/runbooks/free-demo-deploy.md`.
 3. **Duplicate-send block** – **Ben only. Do not build.**
 
 ## Known gaps and notes

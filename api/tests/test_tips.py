@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -41,6 +43,7 @@ from xmoney.payments.provider import (
     StkQueryResult,
 )
 from xmoney.payments.topups import handle_stk_callback, start_topup
+from xmoney.social.models import Post
 from xmoney.tips.feed import get_post, list_posts
 from xmoney.tips.models import Tip, TipSource, TipStatus
 from xmoney.tips.service import (
@@ -148,21 +151,26 @@ def _balance(db: Session, account_id: UUID) -> int:
     return get_balance(db, account_id).balance_cents
 
 
+@pytest.fixture(autouse=True)
+def _seed_posts(insert_seed_posts: None) -> None:
+    return None
+
+
 # --- A1: Feed ---
 
 
-def test_feed_lists_seeded_posts() -> None:
-    posts = list_posts()
+def test_feed_lists_seeded_posts(db: Session) -> None:
+    posts = list_posts(db)
     assert len(posts) == 4
     handles = {p.creator_handle for p in posts}
     assert handles == {"shiku_cooks", "nairobi_lens"}
     for post in posts:
-        assert get_post(post.id) == post
+        assert get_post(db, post.id) == post
 
 
-def test_get_post_unknown_raises() -> None:
+def test_get_post_unknown_raises(db: Session) -> None:
     with pytest.raises(PostNotFound):
-        get_post("post-does-not-exist")
+        get_post(db, "post-does-not-exist")
 
 
 # --- A2: Model & migration constraints ---
@@ -181,7 +189,7 @@ def test_tips_table_rejects_self_and_bad_status(db: Session) -> None:
                     id=uuid4(),
                     fan_user_id=fan.id,
                     creator_user_id=fan.id,
-                    post_id=list_posts()[0].id,
+                    post_id=list_posts(db)[0].id,
                     source=TipSource.WALLET.value,
                     status=TipStatus.FAILED.value,
                     amount_cents=10_000,
@@ -199,7 +207,7 @@ def test_tips_table_rejects_self_and_bad_status(db: Session) -> None:
                     id=uuid4(),
                     fan_user_id=fan.id,
                     creator_user_id=creator.id,
-                    post_id=list_posts()[0].id,
+                    post_id=list_posts(db)[0].id,
                     source=TipSource.WALLET.value,
                     status="settled",
                     amount_cents=10_000,
@@ -217,7 +225,7 @@ def test_tips_table_rejects_self_and_bad_status(db: Session) -> None:
                     id=uuid4(),
                     fan_user_id=fan.id,
                     creator_user_id=creator.id,
-                    post_id=list_posts()[0].id,
+                    post_id=list_posts(db)[0].id,
                     source=TipSource.WALLET.value,
                     status=TipStatus.FAILED.value,
                     amount_cents=10_050,
@@ -237,7 +245,7 @@ def test_wallet_tip_confirms_and_moves_money(db: Session) -> None:
     creator = register_user(db, handle="shiku_cooks", phone="+254711444000")
     _fund_wallet(db, rail, fan, 100_000)
 
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
     amount = 20_000  # KES 200 -> KES 1 (100 cents) fee under default P2P schedule
     quote = quote_p2p(db, sender_user_id=fan.id, amount_cents=amount)
     assert quote.fee_cents == 100
@@ -274,7 +282,7 @@ def test_non_whole_shilling_rejected_before_transfer(db: Session) -> None:
     fan = register_user(db, handle="amina", phone="+254712345000")
     register_user(db, handle="shiku_cooks", phone="+254711444000")
     _fund_wallet(db, rail, fan, 50_000)
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     with pytest.raises((InvalidTip, InvalidAmount)):
         create_tip(
@@ -313,7 +321,7 @@ def test_tipping_yourself_is_rejected(db: Session) -> None:
     rail = ScriptedRail()
     creator = register_user(db, handle="shiku_cooks", phone="+254711444000")
     _fund_wallet(db, rail, creator, 50_000)
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     with pytest.raises(InvalidTip):
         create_tip(
@@ -351,7 +359,7 @@ def test_tipping_unknown_post_or_creator_is_rejected(db: Session) -> None:
         )
 
     # Valid post, but creator handle is not registered in users
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
     with pytest.raises(UserNotFound):
         create_tip(
             db,
@@ -371,7 +379,7 @@ def test_insufficient_wallet_balance_is_rejected(db: Session) -> None:
     rail = ScriptedRail()
     fan = register_user(db, handle="amina", phone="+254712345000")
     register_user(db, handle="shiku_cooks", phone="+254711444000")
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     with pytest.raises(InsufficientFunds):
         create_tip(
@@ -402,7 +410,7 @@ def test_idempotent_replay_returns_same_tip(db: Session) -> None:
     fan = register_user(db, handle="amina", phone="+254712345000")
     register_user(db, handle="shiku_cooks", phone="+254711444000")
     _fund_wallet(db, rail_a, fan, 50_000)
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     first = create_tip(
         db,
@@ -486,7 +494,7 @@ def test_mpesa_tip_confirms_after_stk_success_and_query(db: Session) -> None:
     rails = Rails.of(rail)
     fan = register_user(db, handle="amina", phone="+254712345000")
     creator = register_user(db, handle="nairobi_lens", phone="+254722555000")
-    post = next(p for p in list_posts() if p.creator_handle == "nairobi_lens")
+    post = next(p for p in list_posts(db) if p.creator_handle == "nairobi_lens")
 
     # KES 1,001 -> fee = 200 + round_half_up(100_100 * 50, 10_000) = 701 cents -> total 100_801
     # ceil_to_shilling(100_801) = 100_900 -> remainder 99 cents stays in fan wallet
@@ -538,7 +546,7 @@ def test_failed_stk_fails_tip_without_transfer(db: Session) -> None:
     rails = Rails.of(rail)
     fan = register_user(db, handle="amina", phone="+254712345000")
     creator = register_user(db, handle="shiku_cooks", phone="+254711444000")
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     started = create_tip(
         db,
@@ -581,7 +589,7 @@ def test_duplicate_stk_callback_applies_tip_transfer_once(db: Session) -> None:
     rails = Rails.of(rail)
     fan = register_user(db, handle="amina", phone="+254712345000")
     creator = register_user(db, handle="shiku_cooks", phone="+254711444000")
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     started = create_tip(
         db,
@@ -617,7 +625,7 @@ def test_settle_is_safe_to_repeat(db: Session) -> None:
     rails = Rails.of(rail)
     fan = register_user(db, handle="amina", phone="+254712345000")
     creator = register_user(db, handle="shiku_cooks", phone="+254711444000")
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     started = create_tip(
         db,
@@ -651,7 +659,7 @@ def test_settle_leaves_tip_pending_on_insufficient_funds(db: Session) -> None:
     fan = register_user(db, handle="amina", phone="+254712345000")
     register_user(db, handle="shiku_cooks", phone="+254711444000")
     other = register_user(db, handle="baraka", phone="+254733111000")
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     started = create_tip(
         db,
@@ -693,7 +701,7 @@ def test_expired_topup_late_success_still_settles_tip(db: Session) -> None:
     rails = Rails.of(rail)
     fan = register_user(db, handle="amina", phone="+254712345000")
     creator = register_user(db, handle="shiku_cooks", phone="+254711444000")
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     started = create_tip(
         db,
@@ -733,7 +741,7 @@ def test_crash_after_claim_pending_wallet_tip_settles_on_poll_once(db: Session) 
     fan = register_user(db, handle="amina", phone="+254712345000")
     creator = register_user(db, handle="shiku_cooks", phone="+254711444000")
     _fund_wallet(db, rail, fan, 50_000)
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     # Simulate a crash right after claiming the pending wallet tip (before send() ran).
     tip_id = uuid4()
@@ -771,7 +779,7 @@ def test_crash_after_claim_pending_mpesa_tip_resumes_topup_on_poll(db: Session) 
     rails = Rails.of(rail)
     fan = register_user(db, handle="amina", phone="+254712345000")
     creator = register_user(db, handle="shiku_cooks", phone="+254711444000")
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     tip_id = uuid4()
     db.rollback()
@@ -807,7 +815,7 @@ def test_same_key_reused_with_different_source_conflicts_without_side_effect(db:
     fan = register_user(db, handle="amina", phone="+254712345000")
     register_user(db, handle="shiku_cooks", phone="+254711444000")
     _fund_wallet(db, rail, fan, 50_000, key="fund-diff-source")
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     topups_before = db.scalar(select(func.count()).select_from(Topup))
     assert topups_before is not None
@@ -881,7 +889,7 @@ def test_failed_mpesa_tip_settles_on_late_credit_once(db: Session) -> None:
     rails = Rails.of(rail)
     fan = register_user(db, handle="amina", phone="+254712345000")
     creator = register_user(db, handle="shiku_cooks", phone="+254711444000")
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     started = create_tip(
         db,
@@ -932,7 +940,7 @@ def test_creator_earnings_totals_confirmed_tips(db: Session) -> None:
     fan = register_user(db, handle="amina", phone="+254712345000")
     creator = register_user(db, handle="shiku_cooks", phone="+254711444000")
     _fund_wallet(db, rail, fan, 100_000)
-    post = next(p for p in list_posts() if p.creator_handle == "shiku_cooks")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
 
     create_tip(
         db,
@@ -1000,7 +1008,7 @@ def test_tips_over_http(
                 handle=fan_rec.handle,
                 phone_e164="+254712345000",
                 wallet_account_id=fan_rec.wallet_account_id,
-                created_at=list_posts()[0].posted_at,
+                created_at=list_posts(db)[0].posted_at,
             ),
             50_000,
         )
@@ -1098,7 +1106,7 @@ def test_ledger_stays_balanced_after_tips(db: Session) -> None:
     register_user(db, handle="nairobi_lens", phone="+254722555000")
     _fund_wallet(db, rail, fan, 50_000)
 
-    posts = list_posts()
+    posts = list_posts(db)
     p_shiku = next(p for p in posts if p.creator_handle == "shiku_cooks")
     p_lens = next(p for p in posts if p.creator_handle == "nairobi_lens")
 
@@ -1160,3 +1168,267 @@ def test_demo_seed_includes_creators(db: Session) -> None:
     assert _balance(db, lens.wallet_account_id) > 0
     assert creator_earnings(db, creator_user_id=shiku.user_id).count >= 1
     assert creator_earnings(db, creator_user_id=lens.user_id).count >= 1
+
+
+def test_get_feed_needs_no_sign_in_and_keeps_current_shape(client: TestClient) -> None:
+    response = client.get("/v1/feed")
+    assert response.status_code == 200, response.text
+    posts = response.json()["posts"]
+    assert len(posts) == 4
+    for post in posts:
+        assert set(post) >= {"id", "creator_handle", "caption", "posted_at"}
+        assert post["id"]
+        assert post["creator_handle"]
+        assert post["caption"]
+        assert post["posted_at"]
+
+
+def test_following_feed_requires_sign_in(client: TestClient) -> None:
+    response = client.get("/v1/feed", params={"tab": "following"})
+    assert response.status_code == 401
+    assert response.json()["error"] == "not_authenticated"
+
+
+def test_retry_same_idempotency_key_never_tips_twice(db: Session) -> None:
+    rail = ScriptedRail()
+    fan = register_user(db, handle="amina", phone="+254712345000")
+    creator = register_user(db, handle="shiku_cooks", phone="+254711444000")
+    _fund_wallet(db, rail, fan, 50_000)
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
+    first = create_tip(
+        db,
+        Rails.of(rail),
+        fan_user_id=fan.id,
+        fan_handle=fan.handle,
+        fan_wallet_id=fan.wallet_account_id,
+        fan_phone=fan.phone_e164,
+        post_id=post.id,
+        amount_cents=10_000,
+        source=TipSource.WALLET,
+        idempotency_key="retry-once",
+        message="Asante",
+    )
+    second = create_tip(
+        db,
+        Rails.of(rail),
+        fan_user_id=fan.id,
+        fan_handle=fan.handle,
+        fan_wallet_id=fan.wallet_account_id,
+        fan_phone=fan.phone_e164,
+        post_id=post.id,
+        amount_cents=10_000,
+        source=TipSource.WALLET,
+        idempotency_key="retry-once",
+        message="Asante",
+    )
+    assert second.id == first.id
+    assert second.idempotent_replay is True
+    assert db.scalar(select(func.count()).select_from(Tip)) == 1
+    assert db.scalar(select(func.count()).select_from(Transfer)) == 1
+    assert _balance(db, creator.wallet_account_id) == 10_000
+
+
+def test_old_tip_request_without_message_still_matches_idempotency_key(db: Session) -> None:
+    rail = ScriptedRail()
+    fan = register_user(db, handle="amina", phone="+254712345000")
+    register_user(db, handle="shiku_cooks", phone="+254711444000")
+    _fund_wallet(db, rail, fan, 50_000)
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
+    first = create_tip(
+        db,
+        Rails.of(rail),
+        fan_user_id=fan.id,
+        fan_handle=fan.handle,
+        fan_wallet_id=fan.wallet_account_id,
+        fan_phone=fan.phone_e164,
+        post_id=post.id,
+        amount_cents=10_000,
+        source=TipSource.WALLET,
+        idempotency_key="old-key",
+    )
+    stored = db.get(Tip, first.id)
+    assert stored is not None
+    old_payload = {
+        "amount_cents": 10_000,
+        "phone": None,
+        "post_id": post.id,
+        "rail": None,
+        "source": "wallet",
+    }
+    old_hash = hashlib.sha256(
+        json.dumps(old_payload, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    assert stored.request_hash == old_hash
+    replay = create_tip(
+        db,
+        Rails.of(rail),
+        fan_user_id=fan.id,
+        fan_handle=fan.handle,
+        fan_wallet_id=fan.wallet_account_id,
+        fan_phone=fan.phone_e164,
+        post_id=post.id,
+        amount_cents=10_000,
+        source=TipSource.WALLET,
+        idempotency_key="old-key",
+    )
+    assert replay.id == first.id
+    assert replay.idempotent_replay is True
+
+
+def test_retry_after_post_hidden_still_replays(db: Session) -> None:
+    rail = ScriptedRail()
+    fan = register_user(db, handle="amina", phone="+254712345000")
+    register_user(db, handle="shiku_cooks", phone="+254711444000")
+    _fund_wallet(db, rail, fan, 50_000)
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
+    first = create_tip(
+        db,
+        Rails.of(rail),
+        fan_user_id=fan.id,
+        fan_handle=fan.handle,
+        fan_wallet_id=fan.wallet_account_id,
+        fan_phone=fan.phone_e164,
+        post_id=post.id,
+        amount_cents=10_000,
+        source=TipSource.WALLET,
+        idempotency_key="hide-then-retry",
+    )
+    db.rollback()
+    with db.begin():
+        row = db.get(Post, post.id)
+        assert row is not None
+        row.hidden_at = datetime.now(UTC)
+    replay = create_tip(
+        db,
+        Rails.of(rail),
+        fan_user_id=fan.id,
+        fan_handle=fan.handle,
+        fan_wallet_id=fan.wallet_account_id,
+        fan_phone=fan.phone_e164,
+        post_id=post.id,
+        amount_cents=10_000,
+        source=TipSource.WALLET,
+        idempotency_key="hide-then-retry",
+    )
+    assert replay.id == first.id
+    assert replay.idempotent_replay is True
+    with pytest.raises(PostNotFound):
+        create_tip(
+            db,
+            Rails.of(rail),
+            fan_user_id=fan.id,
+            fan_handle=fan.handle,
+            fan_wallet_id=fan.wallet_account_id,
+            fan_phone=fan.phone_e164,
+            post_id=post.id,
+            amount_cents=10_000,
+            source=TipSource.WALLET,
+            idempotency_key="new-after-hide",
+        )
+
+
+def test_hidden_post_refuses_new_tips_but_started_tip_settles(db: Session) -> None:
+    rail = ScriptedRail()
+    rails = Rails.of(rail)
+    fan = register_user(db, handle="amina", phone="+254712345000")
+    creator = register_user(db, handle="shiku_cooks", phone="+254711444000")
+    post = next(p for p in list_posts(db) if p.creator_handle == "shiku_cooks")
+    started = create_tip(
+        db,
+        rails,
+        fan_user_id=fan.id,
+        fan_handle=fan.handle,
+        fan_wallet_id=fan.wallet_account_id,
+        fan_phone=fan.phone_e164,
+        post_id=post.id,
+        amount_cents=10_000,
+        source=TipSource.MPESA,
+        idempotency_key="started-before-hide",
+    )
+    assert started.status is TipStatus.PENDING
+    db.rollback()
+    with db.begin():
+        row = db.get(Post, post.id)
+        assert row is not None
+        row.hidden_at = datetime.now(UTC)
+    with pytest.raises(PostNotFound):
+        create_tip(
+            db,
+            rails,
+            fan_user_id=fan.id,
+            fan_handle=fan.handle,
+            fan_wallet_id=fan.wallet_account_id,
+            fan_phone=fan.phone_e164,
+            post_id=post.id,
+            amount_cents=10_000,
+            source=TipSource.MPESA,
+            idempotency_key="new-after-hide",
+        )
+    assert started.topup_id is not None
+    send_due(db, rail)
+    topup = db.get(Topup, started.topup_id, populate_existing=True)
+    assert topup is not None and topup.checkout_request_id is not None
+    handle_stk_callback(
+        db, rail, _callback(topup.checkout_request_id, shillings=topup.amount_cents // 100)
+    )
+    settled = get_tip(db, rails, tip_id=started.id, user_id=fan.id)
+    assert settled.status is TipStatus.CONFIRMED
+    assert _balance(db, creator.wallet_account_id) == 10_000
+
+
+def test_tip_visitor_created_visible_post(
+    client: TestClient, sign_up: Callable[..., dict[str, Any]], db: Session
+) -> None:
+    rail = ScriptedRail(name="mock")
+    from xmoney.main import app
+    from xmoney.payments.deps import get_rails
+
+    app.dependency_overrides[get_rails] = lambda: Rails.of(rail)
+    try:
+        sign_up("visitor", "+254799000111")
+        created = client.post("/v1/posts", json={"caption": "Visitor ugali."})
+        assert created.status_code == 201, created.text
+        post_id = created.json()["id"]
+        with TestClient(app) as fan_http:
+            sign_up("amina", "+254712345000", http=fan_http)
+            fan_rec = lookup_handle(db, "amina")
+            _fund_wallet(
+                db,
+                rail,
+                RegisteredUser(
+                    id=fan_rec.user_id,
+                    handle=fan_rec.handle,
+                    phone_e164="+254712345000",
+                    wallet_account_id=fan_rec.wallet_account_id,
+                    created_at=list_posts(db)[0].posted_at,
+                ),
+                50_000,
+            )
+            tipped = fan_http.post(
+                "/v1/tips",
+                json={"post_id": post_id, "amount_cents": 10_000, "source": "wallet"},
+                headers={"Idempotency-Key": "tip-visitor-post"},
+            )
+            assert tipped.status_code == 201, tipped.text
+            assert tipped.json()["creator_handle"] == "visitor"
+            assert tipped.json()["status"] == "confirmed"
+    finally:
+        app.dependency_overrides.pop(get_rails, None)
+
+
+def test_message_longer_than_140_is_rejected(
+    client: TestClient, sign_up: Callable[..., dict[str, Any]]
+) -> None:
+    sign_up("shiku_cooks", "+254711444000")
+    sign_up("amina", "+254712345000")
+    response = client.post(
+        "/v1/tips",
+        json={
+            "post_id": "post_shiku_pilau",
+            "amount_cents": 10_000,
+            "source": "wallet",
+            "message": "x" * 141,
+        },
+        headers={"Idempotency-Key": "too-long"},
+    )
+    assert response.status_code == 422

@@ -32,6 +32,7 @@ def import_mapped_tables() -> None:
     from xmoney.ratelimit import models as ratelimit_models  # noqa: F401
     from xmoney.recon import models as recon_models  # noqa: F401
     from xmoney.reversals import models as reversals_models  # noqa: F401
+    from xmoney.social import models as social_models  # noqa: F401
     from xmoney.suspense import models as suspense_models  # noqa: F401
     from xmoney.tips import models as tips_models  # noqa: F401
     from xmoney.transfers import models as transfers_models  # noqa: F401

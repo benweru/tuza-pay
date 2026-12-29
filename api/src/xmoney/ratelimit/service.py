@@ -47,6 +47,7 @@ CONSOLE_SIGN_IN = Limit("console-sign-in", 20, 600)
 START_TOPUP = Limit("topup", 10, 3600)
 START_CASHOUT = Limit("cashout", 10, 3600)
 SEND = Limit("send", 30, 600)
+SOCIAL_WRITE = Limit("social", 60, 600)
 
 
 def enforce(session: Session, limit: Limit, identity: str, now: datetime | None = None) -> None:

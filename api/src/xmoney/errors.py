@@ -196,6 +196,26 @@ class InvalidTip(XMoneyError):
     http_status = 422
 
 
+class CommentNotFound(XMoneyError):
+    code = "comment_not_found"
+    http_status = 404
+
+
+class InvalidSocial(XMoneyError):
+    code = "invalid_social"
+    http_status = 422
+
+
+class Forbidden(XMoneyError):
+    code = "forbidden"
+    http_status = 403
+
+
+class ProfileLocked(XMoneyError):
+    code = "profile_locked"
+    http_status = 403
+
+
 class RateLimited(XMoneyError):
     code = "rate_limited"
     http_status = 429

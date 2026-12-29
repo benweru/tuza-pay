@@ -29,6 +29,7 @@ from xmoney.payments.routes import router as payments_router
 from xmoney.payouts.routes import router as payouts_router
 from xmoney.ratelimit.deps import limit_by_ip
 from xmoney.ratelimit.service import EVERY_REQUEST
+from xmoney.social.routes import router as social_router
 from xmoney.tips.routes import router as tips_router
 from xmoney.transfers.routes import router as transfers_router
 
@@ -44,8 +45,13 @@ _NOTICE = (
 async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
     logger.warning("Tuza is running in SANDBOX mode. It cannot move real money.")
+    from xmoney.db import get_sessionmaker
+    from xmoney.social.seed import insert_seed_posts
+
+    # The feed used to be a static list, so the compose demo showed posts without seeding wallets.
+    with get_sessionmaker()() as session:
+        insert_seed_posts(session)
     if settings.auto_seed_demo:
-        from xmoney.db import get_sessionmaker
         from xmoney.demo import seed
 
         with get_sessionmaker()() as session:
@@ -115,7 +121,7 @@ def create_app() -> FastAPI:
             CORSMiddleware,
             allow_origins=settings.cors_origins,
             allow_credentials=True,
-            allow_methods=["GET", "POST", "PUT"],
+            allow_methods=["GET", "POST", "PUT", "DELETE"],
             allow_headers=["Content-Type", "Idempotency-Key"],
         )
 
@@ -158,6 +164,7 @@ def create_app() -> FastAPI:
         payouts_router,
         transfers_router,
         tips_router,
+        social_router,
         history_router,
         ledger_router,
     ):
